@@ -54,23 +54,36 @@ filtreli, "cevapsız" ayrı, URL'siz mağazada "Pasif" uyarısı). 10 test
 eklendi, hepsi ilk denemede geçti (önceki commit'lerin tuzaklarından ders
 alındı). Canlıda `/admin/analytics` ve `/gorukle` 500 vermiyor doğrulandı.
 
+**Commit #8 tamamlandı** (`bd1ebd9`, canlıda): `AdminPanelProvider`'daki
+`->discoverWidgets()` (TÜM `app/Filament/Widgets` sınıflarını otomatik ana
+panele de ekliyordu) açık `->widgets([AccountWidget, StatsOverview,
+MediaHubStats, PollResultsWidget])` listesine çevrildi — `canView()` kısıtı
+yerine (17+ dosyayı tek tek değiştirmek yerine) tek satırlık, daha az
+hataya açık bir çözüm. Analitik/Davranış sayfalarının kendi `getWidgets()`
+listeleri panel seviyesindeki bu ayardan etkilenmiyor. Test panel kaydını
+doğrudan kontrol ediyor (`Filament::getPanel('admin')->getWidgets()`) —
+widget'lar lazy-load olduğu için HTML metin kontrolü işe yaramıyordu.
+Canlıda `/admin` ve `/gorukle` 500 vermiyor doğrulandı.
+
 ## Sırada / Next
-1. Commit #8: ana panelden analitik widget'larını kaldırma (`discoverWidgets`
-   şu an TÜM widget'ları `/admin` ana paneline de otomatik ekliyor — bu
-   commit'te widget'lara `canView()` kısıtı eklenip yalnızca Analitik/
-   Davranış sayfalarında görünmeleri sağlanacak).
-2. Commit #9: 2-3 gün gözlem + §8 tam sıfırlama (TRUNCATE CASCADE,
-   guest_messages+song_requests korunur). Not: `interactions.visit_id`
+1. **Commit #9** (§9, son adım) — Ops: 2-3 gün gözlem + §8 tam sıfırlama
+   (TRUNCATE CASCADE, `guest_messages`+`song_requests` korunur). Bu proje
+   ayrı deploy adımı olmadığından "deploy" kısmı zaten oldu (commit #1-8
+   canlıda) — kalan tek şey **gerçek 2-3 günlük gözlem süresi** ve ardından
+   kullanıcının açık onayıyla tam sıfırlama. **Bu adım otomatik/loop içinde
+   çalıştırılmayacak** — üretim verisini kalıcı silen bir işlem, bugünkü
+   DB olayından sonra ekstra temkinli olunmalı; kullanıcı gözlem süresi
+   geçtikten sonra kendisi "sıfırla" demeli. Not: `interactions.visit_id`
    foreign key'i restore sırasında tam eklenemedi (bkz. decisions.md) —
    bu sıfırlamayı engellemez, TRUNCATE zaten hepsini temizleyecek.
-4. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması
+2. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması
    (login gerektiği için Claude yapamıyor, kullanıcı kontrol etmeli).
-5. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir — ayrı
+3. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir — ayrı
    karar, insights planı kapsamı dışında.
-6. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de
+4. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de
    doğrulandı).
-7. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
-8. Devreden eski sorular: iş günü sınırı, kampanya çakışma kuralı,
+5. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
+6. Devreden eski sorular: iş günü sınırı, kampanya çakışma kuralı,
    `CampaignType::COLLECTIVE`'in README'de eksik olması,
    `prompt_patterns.md`'deki boş bölüm.
 
