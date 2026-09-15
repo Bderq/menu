@@ -16,6 +16,23 @@ constraint'i tam eklenemedi (bkz. aşağıdaki decisions.md kaydı) — şu an
 §8 tam sıfırlaması (commit #9) uygulanırken bu görmezden gelinebilir —
 zaten hepsi TRUNCATE ile temizlenecek; FK eksikliği sıfırlamayı engellemez.
 
+**İkinci fix (aynı gece, olaydan hemen sonra):** Restore, `migrations`
+tablosunu da eski haline döndürdüğü için **3 migration "Pending" kaldı**
+(hardening index migration'ı dahil — daha önce "Ran" işaretlenmişti).
+Bu proje ayrı bir deploy adımı olmadan doğrudan bu dizinden serve ediliyor
+— yani commit #1-6'nın PHP/JS kodu zaten CANLIYDI ama DB şeması geride
+kaldı. Kullanıcı "Ses Ver" formunu denedi, `guest_messages.visit_id/
+table_id` kolonları yoktu diye "HATA OLUŞTU" aldı. `2026_09_15_180000_
+add_analytics_indexes` migration'ı da KISMEN fiziksel olarak uygulanmıştı
+(yalnızca `visits` tablosunun 4 index'i vardı, diğer 5'i yoktu) — muhtemelen
+erken `pg_restore --clean` denemesinden kalma parçalı bir durum. Eksik 5
+index `CREATE INDEX IF NOT EXISTS` ile eklendi, migration `migrations`
+tablosuna elle işaretlendi, ardından kalan 2 migration normal
+`php artisan migrate --force` ile temiz çalıştı. `config:cache` +
+`optimize` tazelendi. Site ve `/admin/analytics`, `/admin/behavior`
+500 vermiyor (200/302). **Kullanıcının "Ses Ver" formunu tekrar denemesi
+bekleniyor** — düzelttiğim teyit edilmedi.
+
 **Ne oldu:** Claude bir widget bug'ını debug ederken `php artisan tinker`
 komutunu `DB_DATABASE=qr_menu_test` önekini UNUTARAK çalıştırdı → komut
 varsayılan bağlantı üzerinden **production**'a (`qr_menu_db`) bağlandı ve

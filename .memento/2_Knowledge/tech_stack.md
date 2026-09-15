@@ -20,6 +20,17 @@
   debug amaçlı herhangi bir komuttan önce bağlı olunan veritabanı
   açıkça teyit edilir.
 - **Dev workflow:** `composer run dev` runs `php artisan serve` + queue listener + `artisan pail` (logs) + `npm run dev` concurrently
+- **⚠️ Ayrı deploy adımı yok:** `/var/www/qr-menu` doğrudan canlıda serve
+  ediliyor (nginx+php-fpm bu dizine bakıyor). Bir PHP/JS dosyasını
+  değiştirip commit atmak (veya `npm run build` çalıştırmak) **anında
+  canlıya çıkar** — ayrı bir "deploy" adımı, rsync, container rebuild yok.
+  Yalnızca **veritabanı migration'ları** manuel kalıyor (`php artisan
+  migrate --force`) — kod ile şema arasında senkron bozulursa (migration
+  koşulmadan yeni kolon kullanan kod commit'lenirse) canlıda anında hata
+  üretir. 2026-09-15 gecesi bu yüzden "Ses Ver" formu hata verdi: kod
+  (guest_messages.visit_id/table_id yazıyordu) zaten canlıydı ama migration
+  bir DB restore sonrası geride kalmıştı. Kural: kod + migration'ı içeren
+  bir commit sonrası migration'ı unutmadan hemen `migrate --force` çalıştır.
 
 Domain: multi-branch (multi-store) digital QR menu system with a campaign engine (fixed price / percentage / bundle / X-get-Y discounts) and time-based scheduling including overnight windows.
 
