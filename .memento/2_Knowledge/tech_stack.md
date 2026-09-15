@@ -10,6 +10,15 @@
 - **Build:** Vite v7 + laravel-vite-plugin
 - **Other libs:** ag-grid-community (data grids), lucide-react (icons), tightenco/ziggy (route helpers in JS), intervention/image, solution-forest/filament-tree
 - **Testing:** PHPUnit 11 (`tests/Feature`, `tests/Unit`), no JS test runner configured
+- **⚠️ Tek ortam:** ayrı bir dev/staging veritabanı YOK. `.env`'deki
+  `DB_DATABASE=qr_menu_db` PRODUCTION'dır. `qr_menu_test` yalnızca
+  `phpunit.xml`'in `DB_DATABASE` override'ıyla test koşularken devreye girer.
+  Herhangi bir `php artisan tinker`/`psql`/migration komutu bu önek
+  olmadan çalıştırılırsa **doğrudan production'a gider** — 2026-09-15
+  gecesi bu yüzden production DB'si yanlışlıkla bozuldu (bkz.
+  `3_Sessions/decisions.md` "🔴 Incident"). Kural: prod DB'ye dokunan/
+  debug amaçlı herhangi bir komuttan önce bağlı olunan veritabanı
+  açıkça teyit edilir.
 - **Dev workflow:** `composer run dev` runs `php artisan serve` + queue listener + `artisan pail` (logs) + `npm run dev` concurrently
 
 Domain: multi-branch (multi-store) digital QR menu system with a campaign engine (fixed price / percentage / bundle / X-get-Y discounts) and time-based scheduling including overnight windows.

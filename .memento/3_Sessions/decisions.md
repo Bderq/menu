@@ -288,6 +288,7 @@
   "ilk temizlik `analytics:prune --visitors-days=30`" adımı → iptal, yerine tam sıfırlama.
 
 ### 2026-09-15 Fix (tespit, henüz uygulanmadı): Google review hunisi yanlış sayıyor
+- **SUPERSEDED → aşağıdaki "2026-09-15 Fix (uygulandı): Google review hunisi düzeltildi" kaydı.**
 - **Symptom:** Widget'ta 6 "Evet", 2 "Google'a yönlenme" ama yönlenenler
   `dismissed` durumunda; 1.828 gösterim ama 988 kişi; 584 cevapsız `showed`.
 - **Root cause:** (1) `GoogleReviewPopup.handleGoogleRedirect` önce
@@ -302,4 +303,130 @@
 - **Affects:** `resources/js/Components/GoogleReviewPopup.jsx`,
   `app/Http/Controllers/GoogleReviewInteractionController.php`,
   `app/Filament/Widgets/GoogleReviewStatsWidget.php`
+- **Supersedes:** none
+
+### 2026-09-15 gece Fix (uygulandı, commit `1bf36e3`): Google review hunisi düzeltildi
+- **Symptom:** bkz. yukarıdaki "tespit" kaydı — Google'a giden herkes
+  `dismissed` görünüyordu, cevapsız kapatan kişi tekrar tekrar görüyordu.
+- **Root cause:** aynı, yukarıdaki kayıt.
+- **Fix:** `GoogleReviewPopup.handleGoogleRedirect` artık `handleDismiss()`
+  çağırmıyor (yalnızca UI'ı kapatıp `google-clicked` POST ediyor).
+  `GoogleReviewInteractionController@googleClicked` artık `status='accepted'`
+  sabitliyor (frontend'de tekrar aynı hata olsa bile ikinci emniyet katmanı).
+  `showed` POST'u başarılı olur olmaz `localStorage` işareti hemen konuyor
+  (cevap beklenmiyor). Sunucu tarafı 30 gün `visitor_id+store_id`
+  tekilleştirmesi eklendi. 3 test eklendi (`GoogleReviewInteractionTest`).
+- **Affects:** `resources/js/Components/GoogleReviewPopup.jsx`,
+  `app/Http/Controllers/GoogleReviewInteractionController.php`.
+  Widget'ın (`GoogleReviewFunnel`) kişi bazlı + aralık/şube filtreli yeniden
+  yazımı henüz yapılmadı, commit #7'de planlı.
+- **Supersedes:** "2026-09-15 Fix (tespit, henüz uygulanmadı)" kaydı.
+
+### 2026-09-15 gece Decision: Telegram bildirimlerine masa bilgisi (commit `1ed50e8`)
+- **Chose:** `guest_messages.visit_id`/`table_id` (yeni nullable FK'ler);
+  `TrackVisitor` middleware'in zaten doldurduğu `tracking_visit_id`'den
+  `GuestMessageController::store()` içinde çözülüyor. `GuestMessage::
+  telegramTableLine()` ortak helper'ı hem düz mesajlarda hem şarkı
+  isteklerinde "🪑 Masa 7" ya da masa yoksa "🪑 Masa: Bilinmiyor" satırını
+  basıyor (ikinci bir kolon `song_requests`'e yazılmıyor, ilişki üzerinden
+  okunuyor). Canlıda doğrulandı (2026-09-15 21:14 civarı gelen gerçek
+  Telegram mesajlarında "Masa: Masa 7" doğru göründü).
+- **Why:** garson/admin şu an hangi masadan geldiğini bilmeden hareket
+  ediyordu; kullanıcı bu konuşma sırasında istedi (bkz. "masa bazlı QR nasıl
+  kullanılır" sohbeti).
+- **Bug (bu sırada bulundu, düzeltildi):** `GuestMessage`'da ilişki adı
+  `table()` DEĞİL `storeTable()` olmalı — Eloquent'in taban `Model`
+  sınıfındaki `protected $table` (DB tablo adı) özelliğiyle çakışıyor;
+  sınıf İÇİNDEN `$this->table` çağrılırsa ilişkiyi değil `"guest_messages"`
+  string'ini döndürüyor (sınıf DIŞINDAN çağrılırsa `__get()` magic method
+  devreye girip doğru çalışıyor — bu yüzden fark edilmesi zor). `Visit`
+  modelinde de aynı isimde önceden var olan bir `table()` ilişkisi var,
+  bugüne dek yalnızca dışarıdan çağrıldığı için sorun çıkarmadı; `Visit`
+  sınıfının içine kod eklenirse aynı tuzağa dikkat.
+- **Affects:** `app/Models/GuestMessage.php`, `app/Http/Controllers/
+  GuestMessageController.php`, `app/Jobs/ProcessGuestMessage.php`,
+  `app/Models/SongRequest.php`.
+- **Supersedes:** none
+
+### 2026-09-15 gece Decision: "Davranış" sayfası eklendi, TopLikesTable/PollResultsWidget reuse'u atlandı (commit #6)
+- **Chose:** Yeni `BehaviorDashboard` (/admin/behavior) + `HasAnalyticsFilters`
+  ortak trait (AnalyticsDashboard'dan çıkarıldı). 7 yeni widget: EntryCategoryTable,
+  CategoryFlowTable (plandaki "Sankey" adı yanıltıcıydı, gerçekte tablo — adı
+  düzeltildi), CategoryEngagementTable, ProductDwellTable, SessionDepthStat,
+  DietFilterStat, FoodDrinkByHourChart. Planın §2.3'ünde "(var)" diye reuse
+  önerilen `TopLikesTable` Analitik sayfasında bırakıldı (taşınmadı — düşük
+  değerli bir iş, §9 commit tablosunda ayrı bir kalem değildi).
+  `PollResultsWidget` hiç eklenmedi.
+- **Why:** `PollResultsWidget` bu sayfaların `HasFiltersForm`/`AnalyticsRange`
+  filtre mimarisini kullanmıyor — kendi `pollId`/`storeId` `filterUpdated`
+  listener desenine sahip, anket seçici ayrı bir UI gerektiriyor; entegrasyon
+  ayrı bir iş.
+- **Bugs bulundu (test yazarken, hepsi düzeltildi):**
+  1. PHP trait çakışması: `HasFiltersForm` ve `HasAnalyticsFilters` aynı
+     `filtersForm()` metodunu tanımlıyor — `insteadof` ile çözüldü.
+  2. `heroicon-m-leaf` diye bir ikon yok.
+  3. **Filament gotcha:** `Model::query()->fromSub(...)` kullanan tablo
+     widget'larında Filament örtük olarak `ORDER BY "model_tablosu"."id"`
+     tie-break ekliyor; dıştaki subquery alias'ı model'in gerçek tablo adıyla
+     (`categories`/`products`) aynı olmazsa SQL hatası veriyor.
+  4. **Postgres gotcha:** `percentile_cont(...) WITHIN GROUP (...) OVER ()`
+     desteklenmiyor (ordered-set aggregate window function olamıyor) —
+     `crossJoinSub` ile aynı sonuç kümesi üzerinde ayrı bir agregat sorgusuna
+     çevrildi.
+  5. **PHP gotcha (`DietFilterStat`):** `$vegan = $vegetarian = $glutenFree
+     = $any = collect();` dördüne de AYNI Collection nesnesini atıyordu
+     (PHP'de nesne ataması referansla olur) — biri push edince hepsinin
+     `count()`'u aynı (yanlış) değeri gösteriyordu. Ayrı `collect()`
+     çağrılarına bölündü.
+- **Affects:** `app/Filament/Pages/BehaviorDashboard.php`,
+  `app/Filament/Pages/AnalyticsDashboard.php`,
+  `app/Filament/Concerns/HasAnalyticsFilters.php`,
+  `app/Filament/Widgets/{EntryCategoryTable,CategoryFlowTable,
+  CategoryEngagementTable,ProductDwellTable,SessionDepthStat,
+  DietFilterStat,FoodDrinkByHourChart}.php`
+- **Supersedes:** none
+
+### 🔴 2026-09-15 gece sonu Incident (KRİTİK, çözüm doğrulanmadan bırakıldı): Claude production veritabanını yanlışlıkla sildi
+- **Symptom:** `php artisan tinker` ile bir widget bug'ı debug edilirken
+  `DB_DATABASE=qr_menu_test` öneki unutuldu → komut varsayılan bağlantı
+  üzerinden **production** DB'sine (`qr_menu_db`) gitti. Debug amaçlı
+  `Store::create()` çağrısı prod'a yazıldı; sonraki `Store::all()` sorgusu
+  prod'da yalnızca 1 satır (o debug kaydı) kaldığını ortaya çıkardı — gerçek
+  veri (Görükle, Floyd, ürünler, kategoriler, guest_messages, song_requests)
+  kayıptı. Site 404 vermeye başladı.
+- **Root cause:** Tam olarak DB'nin nasıl 1 satıra düştüğü kesin tespit
+  edilemedi (muhtemelen bir `migrate:fresh` ya da benzeri komutun da
+  yanlışlıkla varsayılan/prod bağlantısına gitmiş olması) — kesin delil
+  yeniden kurulamadı. Kesin olan: Claude, komutu çalıştırmadan önce hangi
+  veritabanına bağlı olduğunu hiç doğrulamadı.
+- **Kurtarma (bu oturum sonunda yarım kaldı, sonraki oturum devralacak):**
+  1. Yedek bulundu: `storage/backups/qr_menu_db_full_20260915_182821.dump`
+     (18:28, bu oturumun tüm commit'lerinden önce).
+  2. Claude'un `DROP DATABASE`/`pg_restore --clean` komutları auto-mode
+     tarafından "Cloud Storage Mass Delete" diye engellendi (isabetli) —
+     kullanıcı kendi terminalinden çalıştırdı.
+  3. İlk `pg_restore --clean --if-exists` denemesi **kısmen başarısız oldu**:
+     bu oturumda eklenen `guest_messages.visit_id/table_id` FK'leri yedeğin
+     DROP sırasını bozdu, `visits` tablosu eski debug kayıtlarıyla (`id=1`)
+     çakışıp yarım COPY oldu. Sonuç: `stores/products/categories/
+     guest_messages/song_requests/visitors/interactions/store_tables` doğru
+     geri geldi ama `visits` bozuk kaldı (9 satır, olması gereken on binlerce
+     yerine) — site hâlâ hatalı.
+  4. Temiz kurtarma komut dizisi kullanıcıya verildi (DROP DATABASE + CREATE
+     DATABASE + `pg_restore` --clean OLMADAN, boş DB'ye) ama **bu oturum
+     bitene kadar çalıştırılıp çalıştırılmadığı teyit edilmedi.**
+- **Yeni oturumda ilk iş:** restore'u doğrula (bkz. `current_task.md`
+  🔴 bölümü), sonra `migrate --force` + `config:cache` + `optimize`, sonra
+  Görükle'nin Spotify bağlantısının (olay sırasında gelen bir Telegram
+  mesajında "Spotify bağlı değil" uyarısı görüldü) sağlam olduğunu doğrula.
+- **Alınan ders / kural:** Bu sunucuda ayrı dev/staging yok — tek `qr_menu_db`
+  production var, `qr_menu_test` yalnızca `phpunit.xml`'in `DB_DATABASE`
+  override'ıyla devreye giriyor. Bundan sonra: (1) herhangi bir `tinker`/`psql`
+  komutundan önce hangi DB'ye bağlı olunduğu **açıkça** teyit edilecek
+  (`DB::connection()->getDatabaseName()` veya komutta açık `DB_DATABASE=`
+  öneki), (2) debug amaçlı test verisi ASLA öneki olmadan varsayılan
+  bağlantıya yazılmayacak, (3) yıkıcı komutlardan önce mevcut satır
+  sayıları kontrol edilecek.
+- **Affects:** production `qr_menu_db` (veri), bu oturumun commit #7 ve
+  sonrası tüm planı restore doğrulanana kadar duraklatıldı.
 - **Supersedes:** none
