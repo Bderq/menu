@@ -65,6 +65,23 @@ doğrudan kontrol ediyor (`Filament::getPanel('admin')->getWidgets()`) —
 widget'lar lazy-load olduğu için HTML metin kontrolü işe yaramıyordu.
 Canlıda `/admin` ve `/gorukle` 500 vermiyor doğrulandı.
 
+**🔴→✅ Bulunan ve düzeltilen ayrı bir olay (test sızıntısı, `81ba3a1`):**
+Kullanıcının oturum boyunca birkaç kez gördüğü "Massive Attack çalar
+mısınız? / Masa 7 / Spotify bağlı değil" Telegram mesajları prod bug'ı
+değildi — `GuestMessageTableLinkTest`'in kendisiydi. `phpunit.xml`
+testler için `QUEUE_CONNECTION=sync` ayarlıyor (job hemen çalışıyor) ama
+`TELEGRAM_BOT_TOKEN`/`GEMINI_API_KEY`'i override etmiyor (yalnızca DB ve
+queue). Test gerçek `/api/{slug}/message` endpoint'ine POST atıp
+`ProcessGuestMessage`'ı dispatch edince gerçek Gemini + gerçek Telegram
+bot'u çağrıldı, testin kendi Spotify'sız test mağazası yüzünden gerçek
+gruba "Spotify bağlı değil" mesajı düştü — commit #6-8 sırasında test
+paketini birkaç kez çalıştırdığım için tekrarlandı. Fix: testte
+`Queue::fake()`, `TestCase::setUp()`'a global `Http::preventStrayRequests()`
+(TelegramService/SongRequestDetector/SpotifyService hepsi `Http` facade
+kullanıyor — bundan sonra fake'lenmemiş hiçbir gerçek dış çağrı testlerde
+sessizce geçmeyecek, hemen patlayacak). `jobs`/`failed_jobs` tabloları
+0 satır — bekleyen başka sahte mesaj yok.
+
 ## Sırada / Next
 1. **Commit #9** (§9, son adım) — Ops: 2-3 gün gözlem + §8 tam sıfırlama
    (TRUNCATE CASCADE, `guest_messages`+`song_requests` korunur). Bu proje

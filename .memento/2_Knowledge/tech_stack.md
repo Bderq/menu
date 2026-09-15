@@ -9,7 +9,14 @@
 - **Animations:** Framer Motion v12
 - **Build:** Vite v7 + laravel-vite-plugin
 - **Other libs:** ag-grid-community (data grids), lucide-react (icons), tightenco/ziggy (route helpers in JS), intervention/image, solution-forest/filament-tree
-- **Testing:** PHPUnit 11 (`tests/Feature`, `tests/Unit`), no JS test runner configured
+- **Testing:** PHPUnit 11 (`tests/Feature`, `tests/Unit`), no JS test runner configured.
+  `tests/TestCase.php` global olarak `Http::preventStrayRequests()` uyguluyor
+  (2026-09-15 gecesi eklendi — bir test gerçek Telegram grubuna sahte mesaj
+  attı, bkz. decisions.md). `phpunit.xml` yalnızca `DB_DATABASE` ve
+  `QUEUE_CONNECTION=sync`'i override ediyor — `TELEGRAM_BOT_TOKEN`,
+  `GEMINI_API_KEY`, Spotify anahtarları gerçek `.env`'den geliyor. Bir job
+  dispatch eden/dış API çağıran akışı test ederken **mutlaka**
+  `Queue::fake()` veya ilgili `Http::fake()` kullan.
 - **⚠️ Tek ortam:** ayrı bir dev/staging veritabanı YOK. `.env`'deki
   `DB_DATABASE=qr_menu_db` PRODUCTION'dır. `qr_menu_test` yalnızca
   `phpunit.xml`'in `DB_DATABASE` override'ıyla test koşularken devreye girer.

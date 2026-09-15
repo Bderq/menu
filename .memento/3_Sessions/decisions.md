@@ -448,3 +448,31 @@
 - **Affects:** production `qr_menu_db` (veri + şema), commit #7 ve sonrası
   artık serbest.
 - **Supersedes:** none
+
+### 2026-09-15 gece sonu Fix (uygulandı, commit `81ba3a1`): Test paketi gerçek Telegram grubuna sahte mesaj gönderiyormuş
+- **Symptom:** Kullanıcı oturum boyunca birkaç farklı saatte (20:57, 21:14,
+  22:04) gerçek Telegram grubunda "Massive Attack çalar mısınız? / Masa 7 /
+  bu mağazada Spotify bağlı değil" mesajları gördü, prod DB olayının bir
+  parçası sanıp sordu.
+- **Root cause:** `tests/Feature/GuestMessageTableLinkTest.php` tam olarak
+  bu içerikle gerçek `/api/{slug}/message` endpoint'ine POST atıyor.
+  `phpunit.xml` `QUEUE_CONNECTION=sync` ayarlıyor (job kuyruğa girmeden
+  anında çalışıyor) ama `TELEGRAM_BOT_TOKEN`/`GEMINI_API_KEY`'i override
+  etmiyor — yalnızca `DB_DATABASE` ve `QUEUE_CONNECTION`. Test kendi izole
+  (Spotify'sız) "Görükle" mağazasını oluşturuyor; `ProcessGuestMessage` job'ı
+  gerçek Gemini API ile şarkı isteği olarak algılayıp gerçek
+  `TelegramService::sendMessage()` çağırıyor → gerçek gruba "Spotify bağlı
+  değil" düşüyor. Test paketi bu oturumda commit #6, #7, #8 sırasında
+  birkaç kez çalıştırıldığı için tekrarlandı.
+- **Fix:** `GuestMessageTableLinkTest`'e `Queue::fake()` eklendi (job
+  dispatch edildiği doğrulanıyor ama çalışmıyor). `TestCase::setUp()`'a
+  global `Http::preventStrayRequests()` eklendi — `TelegramService`,
+  `SongRequestDetector`, `SpotifyService` hepsi Laravel'in `Http` facade'ını
+  kullanıyor; bundan sonra `Http::fake()` edilmemiş hiçbir gerçek dış
+  çağrı testlerde sessizce geçmeyecek, anında exception fırlatacak.
+- **Neden şimdiye kadar fark edilmedi:** `TestCase`'de zaten DB için benzer
+  bir koruma vardı (`setUpTraits()` — yalnızca `:memory:` veya `*_test`
+  DB'sine izin veriyor) ama dış HTTP çağrıları için eşdeğeri yoktu.
+- **Affects:** `tests/TestCase.php` (global koruma, tüm gelecek testleri
+  kapsar), `tests/Feature/GuestMessageTableLinkTest.php`
+- **Supersedes:** none
