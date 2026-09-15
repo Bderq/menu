@@ -202,11 +202,21 @@ Frontend: `npm run build` sonrası `public/build` commit edilmiyorsa deploy adı
 2. ~~Davranış sayfası ayrı mı~~ → **ayrı sayfa** (Analitik = günlük bakış, Davranış = haftalık/aylık okuma).
 3. ~~Ürün detay süresi üst sınırı~~ → **evet, 600 sn'de kırpılıyor** (10 dk üstü "açık unutuldu").
 4. ~~Sıfırlama kapsamı~~ → **tam sıfırlama** (TRUNCATE CASCADE; `guest_messages` + `song_requests` korunur).
-5. ~~Floyd'da Google review URL'i~~ → **tanımlandı ve doğrulandı**:
-   `https://search.google.com/local/writereview?placeid=16349770440305023568`
-   (kullanıcının verdiği `maps.app.goo.gl` kısa linkinden CID çözülüp ludocid'e
-   çevrildi, canlıda `stores.google_review_url` alanına yazıldı, Google sign-in
-   ekranına düştüğü curl ile doğrulandı — 400 değil, geçerli akış).
+5. ~~Floyd'da Google review URL'i~~ → **atlandı, bilinçli karar**. CID'den
+   (`0x14ca0fcdbcaefef5:0xe2e60d9735901a50`) türetilen
+   `search.google.com/local/writereview?placeid=<ludocid>` linki denendi,
+   canlıya yazıldı, kullanıcı test etti — **çalışmadı** (400 vermemesi format
+   geçerliliğini kanıtlıyordu ama doğru place'e eşleştiğini kanıtlamıyordu),
+   geri alındı (`google_review_url = null`). `g.page/r/<maps kısa link kodu>/review`
+   biçiminde bir deneme de yapıldı, o da çalışmadı (maps.app.goo.gl kısa link kodu
+   ile g.page review kodu farklı isim uzayı). Kullanıcının attığı ikinci link
+   (`maps.app.goo.gl/RVAxj4HdvTcPHHnLA`) doğru işletmeyi teyit etti (aynı CID) ama
+   genel "Paylaş" linkiydi, "Yorum iste" özelliğinden gelen `g.page/r/.../review`
+   linki değildi — o özellik yalnızca Google Business Profile'a (işletme sahibi
+   hesabı) giren biri için görünüyor, Floyd'un böyle bir hesabı/erişimi şu an yok.
+   **Karar:** Floyd review hunisi dışında bırakılıyor, `google_review_url` boş
+   kalıyor. İleride işletme sahibi hesabına erişim olursa `business.google.com` →
+   Yorumlar → "Daha fazla yorum al" ile alınıp eklenebilir.
 
 ### 6. Yeni kapsam (oturumda eklendi): Telegram bildirimlerine masa bilgisi
 Masa QR'ı zaten `visits.table_id`'yi dolduruyor (`TrackVisitor` middleware,

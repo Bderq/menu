@@ -25,9 +25,12 @@ dump, uploads tar, worktree patch).
 2. Davranış sayfası → ayrı sayfa
 3. Ürün detay süresi → 600 sn'de kırpılıyor
 4. Sıfırlama → tam sıfırlama (TRUNCATE CASCADE, guest_messages+song_requests korunur)
-5. Floyd Google review URL → eklendi ve doğrulandı:
-   `https://search.google.com/local/writereview?placeid=16349770440305023568`
-   (canlı DB'de `stores.id=2.google_review_url` set edildi)
+5. Floyd Google review URL → **atlandı**. CID'den türetilen writereview linki
+   denendi, canlıya yazıldı, kullanıcı test etti çalışmadı, geri alındı (null).
+   `g.page/r/.../review` linki yalnızca Google Business Profile'a (işletme sahibi
+   hesabı) giren biri için Maps'te "Yorum iste" özelliğinden üretilebiliyor, Floyd'da
+   böyle bir erişim yok. Floyd review hunisinde şimdilik yer almıyor,
+   `stores.id=2.google_review_url = null`. İleride erişim olursa eklenebilir.
 
 **Bu oturumda eklenen yeni kapsam (commit #5'e dahil edildi):**
 - Telegram bildirimlerine masa bilgisi: `guest_messages.table_id` (yeni FK,
