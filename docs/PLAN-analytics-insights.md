@@ -53,7 +53,7 @@ Panel iki sayfaya bölünür: **Analitik** (genel bakış) ve **Davranış** (de
 |---|---|---|
 | `VisitsTrendChart` (var) | visits | saatlik/günlük oturum + etkileşimli oturum |
 | `HeatmapWeekHour` (yeni, ChartWidget bar/matrix) | visits | gün × saat oturum matrisi; iş günü 06:00 kayması |
-| `TableOccupancyTable` (yeni) | visits.table_id | masa başına: oturum, ortalama oturum süresi (ilk–son heartbeat), tekrar açılış sayısı |
+| `TableQrActivityTable` (yeni, eski adı `TableOccupancyTable` — §10.7 ile düzeltildi) | visits.table_id | masa başına: QR taraması, ortalama oturum süresi (ilk–son heartbeat), tahmini devir hızı (tekrar açılış sayısı); **doluluk değil**, yalnızca QR aktivitesi — panelde bu çekinceyle gösterilir |
 | `ReturnWithinDayStat` (kart) | visits | aynı ziyaretçi + masa, aynı iş günü, 30 dk sonra yeni oturum → "ikinci sipariş niyeti" oranı |
 
 ### 2.2 Keşif ve Okuma (Davranış sayfası)
@@ -78,7 +78,7 @@ Panel iki sayfaya bölünür: **Analitik** (genel bakış) ve **Davranış** (de
 |---|---|---|
 | `CampaignFunnelTable` | `campaign_impression` + `click` | kampanya başına gösterim, tıklama, CTR; `is_live` süresiyle normalize |
 | `SongRequestStat` | song_requests + guest_messages | aralıkta istek sayısı, kabul (`queued_at`) oranı, saat dağılımı |
-| `MusicEffectStat` | visits × `now-playing` durumu | ⏸ **ertelendi**: menü "müzik çalıyor mu" bilgisini oturuma yazmıyor; gerekirse `visits.music_playing` eklenir (karar bekliyor) |
+| ~~`MusicEffectStat`~~ | — | ❌ **iptal** (§10.1): eklenmeyecek, `visits.music_playing` açılmayacak |
 
 ### 2.5 Sadakat ve Memnuniyet (Analitik sayfası)
 | Widget | Kaynak | Hesap |
@@ -185,9 +185,9 @@ Kullanıcı tam sıfırlamayı tercih etti; alternatif yalnızca fikir değişir
 | 2 | `feat(analytics): ürün detay süresi, filtre, drawer, sekme olayları` | §1 ➕ satırları (kampanya gösterimi hariç) | 1 |
 | 3 | `feat(analytics): kampanya gösterimi + CTR` | IntersectionObserver + `CampaignFunnelTable` | 1, §7 çift sayım kararı |
 | 4 | `fix(review): evet→Google akışı, tek gösterim, cevapsız durumu` | §3 | — (bağımsız, önce de çıkabilir) |
-| 5 | `feat(analytics): guest_messages visit/table bağı, visits.ended_at` | §4 | 1 |
+| 5 | `feat(analytics): guest_messages visit/table bağı, visits.ended_at, Telegram masa bilgisi` | §4, §10.6 | 1 |
 | 6 | `feat(analytics): Davranış sayfası (keşif, tercih widget'ları)` | 2.2, 2.3 | 2 |
-| 7 | `feat(analytics): yoğunluk, masa, sadakat, mesaj widget'ları` | 2.1, 2.4, 2.5 | 3, 5 |
+| 7 | `feat(analytics): yoğunluk, masa QR aktivitesi, sadakat, mesaj widget'ları` | 2.1 (§10.7 adlandırma), 2.4, 2.5 | 3, 5 |
 | 8 | `refactor(analytics): ana panelden analitik widget'larını kaldır` | §5 son madde | 6, 7 |
 | 9 | Ops: deploy + 2–3 gün gözlem + §8 sıfırlama | — | hepsi |
 
@@ -196,13 +196,35 @@ Frontend: `npm run build` sonrası `public/build` commit edilmiyorsa deploy adı
 
 ---
 
-## 10. Açık Kararlar (uygulamadan önce cevap gerekli)
+## 10. Açık Kararlar — cevaplandı (2026-09-15 gece)
 
-1. **Müzik etkisi (2.4 `MusicEffectStat`)** için `visits.music_playing` sütunu eklensin mi, yoksa bu başlık atlansın mı?
-2. **Davranış sayfası ayrı mı, tek uzun sayfa mı?** Öneri: ayrı (Analitik = günlük bakış, Davranış = haftalık/aylık okuma).
-3. **Ürün detay süresi için üst sınır:** 10 dk üstü "açık unutuldu" sayılıp 600 sn'de kırpılsın mı? Öneri: evet.
-4. **Sıfırlama kapsamı:** §8'deki tam sıfırlama mı (öneri), alternatif yumuşak sıfırlama mı?
-5. **Floyd'da Google review URL'i** tanımlanacak mı? Tanımlanmazsa huni yalnızca Görükle için anlamlı.
+1. ~~Müzik etkisi (2.4 `MusicEffectStat`)~~ → **eklenmeyecek**, başlık tamamen atlanıyor.
+2. ~~Davranış sayfası ayrı mı~~ → **ayrı sayfa** (Analitik = günlük bakış, Davranış = haftalık/aylık okuma).
+3. ~~Ürün detay süresi üst sınırı~~ → **evet, 600 sn'de kırpılıyor** (10 dk üstü "açık unutuldu").
+4. ~~Sıfırlama kapsamı~~ → **tam sıfırlama** (TRUNCATE CASCADE; `guest_messages` + `song_requests` korunur).
+5. ~~Floyd'da Google review URL'i~~ → **tanımlandı ve doğrulandı**:
+   `https://search.google.com/local/writereview?placeid=16349770440305023568`
+   (kullanıcının verdiği `maps.app.goo.gl` kısa linkinden CID çözülüp ludocid'e
+   çevrildi, canlıda `stores.google_review_url` alanına yazıldı, Google sign-in
+   ekranına düştüğü curl ile doğrulandı — 400 değil, geçerli akış).
+
+### 6. Yeni kapsam (oturumda eklendi): Telegram bildirimlerine masa bilgisi
+Masa QR'ı zaten `visits.table_id`'yi dolduruyor (`TrackVisitor` middleware,
+mevcut kod). Eklenecek: `guest_messages.table_id` (nullable FK →
+`store_tables`), `GuestMessageController::store()` içinde `tracking_visit_id`
+üzerinden doldurulacak. `GuestMessage::table()` ilişkisi eklenecek.
+`SongRequest::telegramText()` ve `ProcessGuestMessage::plainText()` ortak bir
+helper'dan (`GuestMessage::telegramTableLine()` gibi) "🪑 Masa 7" veya masa
+yoksa/bilinmiyorsa "🪑 Masa: Bilinmiyor" satırı ekleyecek. İkinci bir kolon
+`song_requests`'e yazılmıyor — ilişki üzerinden okunuyor. Bu, commit #5'in
+kapsamına dahil edildi (aşağıdaki §9 tablosu).
+
+### 7. Masa "devir hızı" tablosu — adlandırma düzeltmesi
+Plandaki `TableOccupancyTable` adı **yanıltıcı** — fiziksel doluluk sensörü
+yok, yalnızca QR tarama sıklığı ölçülebiliyor (biri QR okutmadan masada
+oturabilir, bu görünmez). Tablo **"masa QR aktivitesi / tahmini devir hızı"**
+başlığıyla ve panelde bu çekinceyle sunulacak, "doluluk" kelimesi
+kullanılmayacak. Kapsamı ve komponent adı §2.1'de buna göre güncellenecek.
 
 ## Verification Checklist
 - [ ] Ürün modalı 12 sn açık kalıp kapanınca `product_view` meta.seconds≈12 düşüyor.

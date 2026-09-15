@@ -19,10 +19,28 @@ dump, uploads tar, worktree patch).
    ~~İlk prune~~ → **iptal**: kullanıcı prune yerine tam sıfırlama tercih etti
    (aşağıdaki insights planı §8).
 
-**Sonraki iş: `docs/PLAN-analytics-insights.md`** — kullanıcı "hepsini beğendim, hepsi
-için plan yap" dedi, plan yazıldı ve commitlendi (`e698cdc`), **uygulama başlamadı**.
-Kullanıcının kuralı: "Her şeyi netleştirmeden başlama." Planın §10'daki 5 açık karar
-cevaplanmadan ve §7'deki 3 şüphe doğrulanmadan kod yazılmayacak.
+**`docs/PLAN-analytics-insights.md`** — plan yazıldı, commitlendi (`e698cdc`), ve
+**2026-09-15 gece §10'daki tüm 5 karar cevaplandı** (plan dosyasına işlendi):
+1. Müzik etkisi sütunu → iptal
+2. Davranış sayfası → ayrı sayfa
+3. Ürün detay süresi → 600 sn'de kırpılıyor
+4. Sıfırlama → tam sıfırlama (TRUNCATE CASCADE, guest_messages+song_requests korunur)
+5. Floyd Google review URL → eklendi ve doğrulandı:
+   `https://search.google.com/local/writereview?placeid=16349770440305023568`
+   (canlı DB'de `stores.id=2.google_review_url` set edildi)
+
+**Bu oturumda eklenen yeni kapsam (commit #5'e dahil edildi):**
+- Telegram bildirimlerine masa bilgisi: `guest_messages.table_id` (yeni FK,
+  `tracking_visit_id`→`Visit.table_id` üzerinden dolduruluyor), `GuestMessage::table()`
+  ilişkisi, ortak helper ile "🪑 Masa 7" / bilinmiyorsa "🪑 Masa: Bilinmiyor" satırı
+  hem `ProcessGuestMessage::plainText()` hem `SongRequest::telegramText()`'te.
+  `song_requests`'e ikinci kolon yazılmıyor, ilişki üzerinden okunuyor.
+- `TableOccupancyTable` adı **`TableQrActivityTable` olarak düzeltildi**: gerçek
+  fiziksel doluluk ölçülemiyor (QR okutmayan görünmez), yalnızca QR tarama
+  sıklığı/tahmini devir hızı — panelde "doluluk" değil bu çekinceyle sunulacak.
+
+**§7'deki 3 şüphe henüz doğrulanmadı** — uygulamaya geçmeden önce plan dosyasının
+§7'sine bakılmalı.
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
@@ -88,8 +106,8 @@ için dükkân wifisindeki herkes tek kotayı paylaşıyordu — çerez bazlına
   hâlâ boş.
 
 ## Açık Sorular / Blockers
-- **Insights planı §10 kararları** (müzik etkisi sütunu, ayrı Davranış sayfası,
-  ürün detay süresi 600 sn kırpma, tam vs yumuşak sıfırlama, Floyd review URL'i).
+- ~~Insights planı §10 kararları~~ → çözüldü, hepsi cevaplandı (2026-09-15 gece).
+- **§7'deki 3 şüphe** henüz doğrulanmadı — kodlamaya başlamadan önce kontrol edilmeli.
 - ~~Deploy izni~~ → çözüldü: kullanıcı migrate+optimize'ı elle çalıştırdı, cron'dan
   kalıcı olarak vazgeçti (2026-09-15 gece).
 - **Telegram grubundan şarkı isteği alınsın mı?** Kullanıcı gruba "massive
