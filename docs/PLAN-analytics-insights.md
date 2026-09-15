@@ -143,6 +143,15 @@ Panel iki sayfaya bölünür: **Analitik** (genel bakış) ve **Davranış** (de
 - `GoogleReviewPopup.jsx`: §3.1–3.2.
 - `sendBeacon` fallback: `pagehide` olayında açık ürün modalı ve son heartbeat gönderilir.
 
+### 5.1 Not (commit #6, 2026-09-15 gece): §2.3'teki "(var)" reuse kapsam dışı bırakıldı
+`TopLikesTable` Analitik sayfasında kalıyor, Davranış'a taşınmadı — §9 commit
+tablosunda bu taşıma ayrı bir iş kalemi olarak tanımlanmamıştı, düşük değerli
+bir yer değiştirme olduğu için atlandı. `PollResultsWidget` de Davranış
+sayfasına eklenmedi: `InteractsWithPageFilters`/`AnalyticsRange` yerine kendi
+`pollId`/`storeId` `filterUpdated` listener deseni kullanıyor — bu sayfanın
+`HasFiltersForm` filtre formuyla (tarih aralığı) uyumsuz, anket seçici ayrı bir
+UI gerektiriyor. İkisi de ileride ayrı bir karar/iş olarak ele alınabilir.
+
 ---
 
 ## 7. Doğrulanacak Şüpheler — doğrulandı (2026-09-15 gece)
@@ -201,7 +210,7 @@ Kullanıcı tam sıfırlamayı tercih etti; alternatif yalnızca fikir değişir
 | 3 | `feat(analytics): kampanya gösterimi + CTR` | IntersectionObserver + `CampaignFunnelTable` | 1, §7 çift sayım kararı |
 | 4 | `fix(review): evet→Google akışı, tek gösterim, cevapsız durumu` | §3 | — (bağımsız, önce de çıkabilir) |
 | 5 | `feat(analytics): guest_messages visit/table bağı, visits.ended_at, Telegram masa bilgisi` | §4, §10.6 | 1 |
-| 6 | `feat(analytics): Davranış sayfası (keşif, tercih widget'ları)` | 2.2, 2.3 | 2 |
+| 6 | `feat(analytics): Davranış sayfası (keşif, tercih widget'ları)` | 2.2, 2.3 | 2 — **not:** `TopLikesTable`/`PollResultsWidget` "(var)" reuse'u atlandı, bkz. altındaki not |
 | 7 | `feat(analytics): yoğunluk, masa QR aktivitesi, sadakat, mesaj widget'ları` | 2.1 (§10.7 adlandırma), 2.4, 2.5 | 3, 5 |
 | 8 | `refactor(analytics): ana panelden analitik widget'larını kaldır` | §5 son madde | 6, 7 |
 | 9 | Ops: deploy + 2–3 gün gözlem + §8 sıfırlama | — | hepsi |
