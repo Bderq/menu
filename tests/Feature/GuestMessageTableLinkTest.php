@@ -10,6 +10,7 @@ use App\Models\StoreTable;
 use App\Models\Visit;
 use App\Models\Visitor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class GuestMessageTableLinkTest extends TestCase
@@ -20,6 +21,14 @@ class GuestMessageTableLinkTest extends TestCase
 
     public function test_message_submitted_from_a_qrd_table_records_visit_and_table(): void
     {
+        // phpunit.xml sets QUEUE_CONNECTION=sync but does NOT override the
+        // real TELEGRAM_BOT_TOKEN/GEMINI_API_KEY (only DB/queue) — without
+        // this fake, dispatching ProcessGuestMessage here runs it inline and
+        // sends a real Telegram message to the real bot. (Found the hard way:
+        // this test's content really did land in the live "Görükle" group,
+        // repeatedly, across several test runs this session.)
+        Queue::fake();
+
         $store = Store::create(['name' => 'Görükle', 'slug' => 'gorukle', 'theme_color' => '#ffb000']);
         $table = StoreTable::create(['store_id' => $store->id, 'name' => 'Masa 7']);
 
@@ -42,6 +51,7 @@ class GuestMessageTableLinkTest extends TestCase
         $this->assertSame(Visit::first()->id, $message->visit_id);
         $this->assertSame($table->id, $message->table_id);
         $this->assertSame('🪑 Masa: Masa 7', $message->telegramTableLine());
+        Queue::assertPushed(\App\Jobs\ProcessGuestMessage::class);
     }
 
     public function test_message_without_a_table_reports_unknown_in_telegram_line(): void
