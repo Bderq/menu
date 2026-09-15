@@ -67,7 +67,13 @@ class TrackVisitor
             ->latest('started_at')
             ->first();
 
-        if ($visit && $tableId && ! $visit->table_id) {
+        // Every fresh QR scan (?masa=) re-attributes the live session to that
+        // table, even if it already had one — someone who scans A3, then
+        // physically moves and scans A8 within the same session window, is
+        // now at A8. Only a real menu-page load carries ?masa=; the SPA's own
+        // XHRs (tracking hits, guest messages) never do, so this can't get
+        // overwritten mid-session by anything other than an actual new scan.
+        if ($visit && $tableId && $visit->table_id !== $tableId) {
             $visit->update(['table_id' => $tableId]);
         }
 

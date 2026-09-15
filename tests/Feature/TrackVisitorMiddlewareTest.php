@@ -87,6 +87,28 @@ class TrackVisitorMiddlewareTest extends TestCase
         $this->assertDatabaseHas('visits', ['store_id' => $store->id, 'table_id' => $table->id]);
     }
 
+    public function test_rescanning_a_different_table_updates_the_live_visit(): void
+    {
+        $store = $this->store();
+        $a3 = StoreTable::create(['store_id' => $store->id, 'name' => 'A3', 'qr_token' => 'tok-a3']);
+        $a8 = StoreTable::create(['store_id' => $store->id, 'name' => 'A8', 'qr_token' => 'tok-a8']);
+
+        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle?masa=tok-a3');
+        $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
+        $this->assertDatabaseHas('visits', ['store_id' => $store->id, 'table_id' => $a3->id]);
+
+        // Same person, same live session (no cookie change), scans a second
+        // table — they've physically moved, the visit should follow them.
+        $this->withCookie(TrackVisitor::COOKIE, $uuid)
+            ->withHeader('User-Agent', self::UA)
+            ->get('/gorukle?masa=tok-a8')
+            ->assertOk();
+
+        // Still the same session, not a new one.
+        $this->assertDatabaseCount('visits', 1);
+        $this->assertDatabaseHas('visits', ['store_id' => $store->id, 'table_id' => $a8->id]);
+    }
+
     public function test_tracking_hit_without_live_visit_does_not_open_storeless_visit(): void
     {
         $store = $this->store();
