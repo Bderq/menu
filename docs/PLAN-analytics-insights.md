@@ -145,15 +145,30 @@ Panel iki sayfaya bölünür: **Analitik** (genel bakış) ve **Davranış** (de
 
 ---
 
-## 7. Doğrulanacak Şüpheler (uygulamadan önce)
+## 7. Doğrulanacak Şüpheler — doğrulandı (2026-09-15 gece)
 
-- **Kampanya çift sayım:** `Index.jsx:396` ve `:445` aynı kampanya için iki farklı liste mi
-  (aktif / yaklaşan), yoksa aynı kart iki kez mi render ediliyor? Tek kartta tek `trackClick` olmalı.
-  Veri: 6.000 kampanya tıklaması vs 4.135 ürün tıklaması.
-- **`activeSubCategory` id çözümü:** `split('-').pop()` her zaman DB id mi veriyor?
-  `heartbeat`'in doğru kategoriye yazıldığı örnekle doğrulanır.
-- **Heartbeat sekme arka planda:** `visibilityState` kontrolü var; iOS Safari'de arka plana atılınca
-  interval durur mu? `pagehide` beacon ile son süre yazılır.
+- ~~Kampanya çift sayım~~ → **bug yok.** `Index.jsx:391-396` (aktif, `is_live`)
+  ve `:440-445` (yaklaşan, `!is_live`) filtreleri birbirini dışlıyor, her kart tek
+  yerde render ediliyor, `DefaultCampaignCard` modalında ikinci bir `trackClick`
+  çağrısı yok. 6.000 vs 4.135 farkı gerçek davranış: kampanya sekmesi varsayılan
+  açılan sekme (`mainTab` başlangıcı `'campaign'`).
+- ~~`activeSubCategory` id çözümü~~ → **gerçek bug bulundu, farklı yerde.**
+  Normal kategorilerde güvenli (`"{group.slug}-{sub.id}"`, `sub.id` sayısal olduğu
+  için `.split('-').pop()` slug'daki tirelerden etkilenmiyor). Ama **"⭐ En Çok
+  Satanlar" sözde kategorisinde** ([MenuService.php:144](../app/Services/MenuService.php:144))
+  `sub.id = 'best-sellers-sub-' . $mainCat->slug` — sayısal değil. `.pop()` bu
+  durumda slug parçası döndürüyor, `TrackingController.php:22`'deki
+  `'id' => ['integer']` validasyonu bunu 422 ile reddediyor,
+  `useTracking.js:49`'daki `.catch(() => {})` sessizce yutuyor — **En Çok
+  Satanlar'da geçirilen süre hiç kaydedilmiyor**. Kavramsal olarak da "En Çok
+  Satanlar" gerçek bir kategori değil (farklı kategorilerden ürün topluyor), tek
+  kategori id'sine bağlamak zaten yanlış. **Fix (commit #1'e dahil):** bu
+  bölümde heartbeat kategori id'si göndermeyi bilinçli olarak atla (guard).
+- ~~Heartbeat sekme arka planda~~ → **sorun yok.** `setInterval` arka planda da
+  çalışmaya devam ediyor ama `visibilityState === 'visible'` kontrolü gönderimi
+  engelliyor; `visibilitychange` öne dönüşte hemen bir heartbeat daha atıyor
+  (iOS Safari dahil güvenilir). `pagehide`/`sendBeacon` fallback'i gerçekten yok
+  — bu bir bug değil, planın zaten "eklenecek" dediği eksik özellik.
 
 ---
 

@@ -42,8 +42,16 @@ dump, uploads tar, worktree patch).
   fiziksel doluluk ölçülemiyor (QR okutmayan görünmez), yalnızca QR tarama
   sıklığı/tahmini devir hızı — panelde "doluluk" değil bu çekinceyle sunulacak.
 
-**§7'deki 3 şüphe henüz doğrulanmadı** — uygulamaya geçmeden önce plan dosyasının
-§7'sine bakılmalı.
+**§7'deki 3 şüphe doğrulandı (2026-09-15 gece):**
+1. Kampanya çift sayım → bug yok, gerçek davranış (kampanya varsayılan sekme).
+2. `activeSubCategory` id çözümü → **gerçek bug bulundu**: "En Çok Satanlar"
+   sözde kategorisinde `sub.id` sayısal değil (`MenuService.php:144`), heartbeat
+   422 ile sessizce reddediliyor, o bölümde geçirilen süre hiç kaydedilmiyor.
+   Fix commit #1'e eklendi: o bölümde heartbeat kategori id'si göndermeyi atla.
+3. Heartbeat arka plan → sorun yok, `pagehide` beacon zaten planın bilinen eksiği.
+
+**Artık kod yazmaya engel yok** — sıradaki adım commit #1
+(`interactions.meta` migration + genel `trackEvent`).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
