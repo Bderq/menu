@@ -58,8 +58,16 @@ genel `trackEvent`, **En Çok Satanlar heartbeat bug'ı düzeltildi**
 kırık test `ProductCreateTest`, ilgisiz), `pint --dirty` temiz, `npm run build`
 başarılı.
 
-**Sıradaki: commit #2** — `feat(analytics): ürün detay süresi, filtre, drawer,
-sekme olayları` (§1 ➕ satırları, kampanya gösterimi hariç — o commit #3'te).
+**Commit #2 tamamlandı** (`f73c7be`, canlıya deploy edilmedi):
+`product_view` (600sn kırpma + pagehide/sendBeacon fallback), `filter`
+(500ms debounce, heartbeat ile aynı doğrulanmış kategori id'si kullanılıyor —
+§7 bug sınıfının tekrarı önlendi), `drawer_open` (source: button/review_popup),
+`tab`. `npm run build` başarılı, backend testleri yeşil (tek bilinen kırık
+test ilgisiz).
+
+**Sıradaki: commit #3** — `feat(analytics): kampanya gösterimi + CTR`
+(IntersectionObserver ile `campaign_impression`, `CampaignFunnelTable`;
+§7'de çözülen "çift sayım" kararına göre oturumda kampanya başına 1 impression).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
