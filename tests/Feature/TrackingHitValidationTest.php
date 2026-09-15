@@ -79,6 +79,27 @@ class TrackingHitValidationTest extends TestCase
         $this->assertNull($heartbeat->meta);
     }
 
+    public function test_hit_sets_visits_ended_at_throttled_to_once_per_60_seconds(): void
+    {
+        $visit = Visit::first();
+        $this->assertNull($visit->ended_at);
+
+        $this->hit(['type' => 'heartbeat', 'model' => 'Category', 'id' => 7])->assertOk();
+        $firstEndedAt = $visit->fresh()->ended_at;
+        $this->assertNotNull($firstEndedAt);
+
+        // A second hit moments later must not move ended_at forward again —
+        // that's the "at most one write per 60s" throttle from §4.
+        $this->travel(5)->seconds();
+        $this->hit(['type' => 'heartbeat', 'model' => 'Category', 'id' => 7])->assertOk();
+        $this->assertTrue($firstEndedAt->equalTo($visit->fresh()->ended_at));
+
+        // Past the 60s window, the next hit does move it forward.
+        $this->travel(61)->seconds();
+        $this->hit(['type' => 'heartbeat', 'model' => 'Category', 'id' => 7])->assertOk();
+        $this->assertTrue($visit->fresh()->ended_at->greaterThan($firstEndedAt));
+    }
+
     public function test_hit_without_cookie_is_rejected(): void
     {
         $this->withHeader('User-Agent', self::UA)

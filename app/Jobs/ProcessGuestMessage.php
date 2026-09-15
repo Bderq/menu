@@ -18,9 +18,7 @@ class ProcessGuestMessage implements ShouldQueue
 
     public array $backoff = [10, 60];
 
-    public function __construct(public GuestMessage $guestMessage)
-    {
-    }
+    public function __construct(public GuestMessage $guestMessage) {}
 
     public function handle(SongRequestDetector $detector, SpotifyService $spotify, TelegramService $telegram): void
     {
@@ -33,15 +31,16 @@ class ProcessGuestMessage implements ShouldQueue
             return;
         }
 
-        if (!$request) {
+        if (! $request) {
             $detection = $detector->detect($message->content);
 
-            if (!$detection || !$detection['is_song_request'] || !$store->hasSpotify()) {
+            if (! $detection || ! $detection['is_song_request'] || ! $store->hasSpotify()) {
                 $telegram->sendMessage($this->plainText($message, $detection['is_song_request'] ?? false));
+
                 return;
             }
 
-            $query = trim(($detection['title'] ?? '') . ' ' . ($detection['artist'] ?? ''));
+            $query = trim(($detection['title'] ?? '').' '.($detection['artist'] ?? ''));
 
             $request = SongRequest::create([
                 'guest_message_id' => $message->id,
@@ -56,13 +55,14 @@ class ProcessGuestMessage implements ShouldQueue
         $request->setRelation('store', $store)->setRelation('guestMessage', $message);
 
         if (empty($request->candidates)) {
-            $messageId = $telegram->sendMessage($request->telegramText() . "\n\n⚠️ Spotify'da eşleşme bulunamadı.");
+            $messageId = $telegram->sendMessage($request->telegramText()."\n\n⚠️ Spotify'da eşleşme bulunamadı.");
             $request->update(['status' => SongRequest::STATUS_NOT_FOUND, 'telegram_message_id' => $messageId]);
+
             return;
         }
 
         $messageId = $telegram->sendMessage(
-            $request->telegramText() . ($request->isConfidentMatch() ? '' : "\n\nSıraya eklemek için seç:"),
+            $request->telegramText().($request->isConfidentMatch() ? '' : "\n\nSıraya eklemek için seç:"),
             $request->telegramKeyboard()
         );
 
@@ -74,8 +74,9 @@ class ProcessGuestMessage implements ShouldQueue
         $e = fn (string $s) => TelegramService::escape($s);
 
         return "📣 <b>{$e($message->store->name)}</b> - Yeni Sesverin Mesajı\n\n"
-            . "{$e($message->content)}\n\n"
-            . $message->created_at->format('d.m.Y H:i')
-            . ($songRequestWithoutSpotify ? "\n\n🎵 Şarkı isteği gibi görünüyor ama bu mağazada Spotify bağlı değil." : '');
+            ."{$e($message->telegramTableLine())}\n\n"
+            ."{$e($message->content)}\n\n"
+            .$message->created_at->format('d.m.Y H:i')
+            .($songRequestWithoutSpotify ? "\n\n🎵 Şarkı isteği gibi görünüyor ama bu mağazada Spotify bağlı değil." : '');
     }
 }

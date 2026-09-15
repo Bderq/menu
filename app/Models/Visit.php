@@ -11,6 +11,14 @@ class Visit extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
+        ];
+    }
+
     public function visitor()
     {
         return $this->belongsTo(Visitor::class);

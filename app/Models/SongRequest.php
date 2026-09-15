@@ -10,9 +10,13 @@ use Illuminate\Support\Str;
 class SongRequest extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_QUEUED = 'queued';
+
     public const STATUS_DISMISSED = 'dismissed';
+
     public const STATUS_NOT_FOUND = 'not_found';
 
     protected $guarded = [];
@@ -46,9 +50,10 @@ class SongRequest extends Model
         $wanted = trim(implode(' – ', array_filter([$this->artist, $this->title])));
 
         return "🎵 <b>{$e($this->store->name)}</b> - Şarkı İsteği\n\n"
-            . "{$e($this->guestMessage->content)}\n\n"
-            . $this->guestMessage->created_at->format('d.m.Y H:i')
-            . ($wanted !== '' ? "\n\nAranan: <i>{$e($wanted)}</i>" : '');
+            ."{$e($this->guestMessage->telegramTableLine())}\n\n"
+            ."{$e($this->guestMessage->content)}\n\n"
+            .$this->guestMessage->created_at->format('d.m.Y H:i')
+            .($wanted !== '' ? "\n\nAranan: <i>{$e($wanted)}</i>" : '');
     }
 
     public function telegramKeyboard(): array
@@ -75,7 +80,7 @@ class SongRequest extends Model
     {
         $top = $this->candidates[0] ?? null;
 
-        if (!$top || !$this->artist || !$this->title) {
+        if (! $top || ! $this->artist || ! $this->title) {
             return false;
         }
 

@@ -43,6 +43,16 @@ class TrackingController extends Controller
             'meta' => $meta,
         ]);
 
+        // Every hit is evidence the visit is still going, so this is the
+        // simplest source of "session length" — direct end time instead of
+        // summing heartbeats. The WHERE clause is the throttle: at most one
+        // actual write per 60s per visit, no separate cache/lock needed.
+        \App\Models\Visit::where('id', $visitId)
+            ->where(function ($q) {
+                $q->whereNull('ended_at')->orWhere('ended_at', '<', now()->subSeconds(60));
+            })
+            ->update(['ended_at' => now()]);
+
         return response()->json(['status' => 'success']);
     }
 
