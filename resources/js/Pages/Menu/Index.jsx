@@ -85,6 +85,8 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
     };
 
     const categoryRefs = useRef({});
+    const campaignRefs = useRef({});
+    const seenCampaignImpressions = useRef(new Set()); // one campaign_impression per campaign per session, regardless of tab switches
     const navRefs = useRef({ main: null, sub: null });
     const isManualScrolling = useRef(false);
 
@@ -254,6 +256,26 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
         }, 200);
         return () => { observer.disconnect(); clearTimeout(timeoutId); };
     }, [flatSections]);
+
+    // Analytics: campaign_impression, once per campaign per session (not per
+    // tab visit — seenCampaignImpressions persists across mainTab switches),
+    // fired when at least half of the card is on screen.
+    useEffect(() => {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                const id = entry.target.getAttribute('data-campaign-id');
+                if (!id || seenCampaignImpressions.current.has(id)) return;
+                seenCampaignImpressions.current.add(id);
+                trackEvent('campaign_impression', 'Campaign', id);
+            });
+        }, { threshold: 0.5 });
+
+        const timeoutId = setTimeout(() => {
+            Object.values(campaignRefs.current).forEach(el => el && observer.observe(el));
+        }, 200);
+        return () => { observer.disconnect(); clearTimeout(timeoutId); };
+    }, [flatSections, trackEvent]);
 
     useEffect(() => {
         if (activeMainCategory && navRefs.current.main) {
@@ -466,6 +488,8 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                                     {flatSections.filter(s => s.campaignData?.is_live).map((section) => (
                                         <section key={section.uniqueId} data-unique-id={section.uniqueId} data-group-id={section.groupId} ref={el => categoryRefs.current[section.uniqueId] = el} className="scroll-mt-72">
                                             <div key={`${section.uniqueId}-${section.campaignData.id}`}
+                                                data-campaign-id={section.campaignData.id.toString().replace('camp-', '')}
+                                                ref={el => campaignRefs.current[section.campaignData.id] = el}
                                                 onClick={() => {
                                                     setSelectedCampaign(section.campaignData);
                                                     trackClick('Campaign', section.campaignData.id.toString().replace('camp-', ''));
@@ -515,6 +539,8 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                                     {flatSections.filter(s => s.campaignData && !s.campaignData.is_live).map((section) => (
                                         <section key={section.uniqueId} data-unique-id={section.uniqueId} data-group-id={section.groupId} ref={el => categoryRefs.current[section.uniqueId] = el} className="scroll-mt-72">
                                             <div
+                                                data-campaign-id={section.campaignData.id.toString().replace('camp-', '')}
+                                                ref={el => campaignRefs.current[section.campaignData.id] = el}
                                                 onClick={() => {
                                                     setSelectedCampaign(section.campaignData);
                                                     trackClick('Campaign', section.campaignData.id.toString().replace('camp-', ''));

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Widgets\AnalyticsStats;
+use App\Filament\Widgets\CampaignFunnelTable;
 use App\Filament\Widgets\TopInteractionsTable;
 use App\Filament\Widgets\TopLikesTable;
 use App\Filament\Widgets\TopTablesTable;
@@ -65,6 +66,7 @@ class AnalyticsDashboard extends Dashboard
             TopLikesTable::class,
             TopTablesTable::class,
             VisitorSourcesTable::class,
+            CampaignFunnelTable::class,
         ];
     }
 }
