@@ -92,8 +92,32 @@ bu oturumda dokunulmadı) — yalnızca DIŞARIDAN erişimde çalışıyor
 (`$visit->table`), sınıf İÇİNDEN çağrılırsa aynı hataya düşer; ileride
 `Visit` sınıfı içine kod eklenirse bu tuzağa dikkat.
 
-**Sıradaki: commit #6** — `feat(analytics): Davranış sayfası (keşif, tercih
-widget'ları)` (§2.2, §2.3 — yeni `BehaviorDashboard` Filament sayfası).
+**Commit #6 tamamlandı** (canlıya deploy edilmedi): yeni `BehaviorDashboard`
+sayfası (/admin/behavior), `HasAnalyticsFilters` ortak trait, 7 yeni widget
+(EntryCategoryTable, CategoryFlowTable, CategoryEngagementTable,
+ProductDwellTable, SessionDepthStat, DietFilterStat, FoodDrinkByHourChart).
+TopLikesTable/PollResultsWidget "(var)" reuse'u bilinçli atlandı (plana not
+düşüldü). 8 test eklendi, tümü yeşil.
+
+**Bu oturumda bulunan 4 yeni bug** (test yazarken yakalandı, hepsi düzeltildi):
+1. PHP trait çakışması (`HasFiltersForm`+`HasAnalyticsFilters` aynı metod) →
+   `insteadof` ile çözüldü.
+2. Geçersiz `heroicon-m-leaf` ikon adı.
+3. **Filament gotcha:** `Model::query()->fromSub(...)` kullanan tablo
+   widget'larında, dıştaki subquery alias'ı model'in gerçek tablo adıyla
+   (`categories`/`products`) aynı olmazsa Filament'in eklediği örtük
+   `ORDER BY "tablo"."id"` tie-break'i SQL hatası veriyor. İleride benzer
+   `fromSub` widget'ı yazılırsa bu tuzağa dikkat.
+4. **Postgres gotcha:** `percentile_cont(...) WITHIN GROUP (...) OVER ()`
+   desteklenmiyor (ordered-set aggregate window function olarak kullanılamaz)
+   → `crossJoinSub` ile eşdeğerine çevrildi.
+5. **PHP gotcha (DietFilterStat):** `$a = $b = $c = collect()` dördüne de
+   AYNI Collection nesnesini atıyor (referans ataması) — ayrı `collect()`
+   çağrılarına bölündü.
+
+**Sıradaki: commit #7** — `feat(analytics): yoğunluk, masa QR aktivitesi,
+sadakat, mesaj widget'ları` (§2.1, §2.4, §2.5 — Analitik sayfasına;
+`GoogleReviewFunnel` yeniden yazımı da burada).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
