@@ -29,6 +29,13 @@ class VisitorSourcesTable extends BaseWidget
                     ->fromSub(function ($query) use ($range) {
                         $query->from('visits')
                             ->select('referer_host', 'utm_source', DB::raw('count(*) as count'), DB::raw('MIN(id) as id'))
+                            // "Dönen": bu ziyaret, o ziyaretçinin sistemdeki ilk
+                            // ziyareti değil (daha küçük id'li başka bir visit'i var).
+                            ->selectRaw(
+                                'count(*) filter (where exists ('.
+                                'select 1 from visits v2 where v2.visitor_id = visits.visitor_id and v2.id < visits.id'.
+                                ')) as returning_count'
+                            )
                             ->whereBetween('started_at', [$range->from, $range->to])
                             ->when($range->storeId, fn ($q) => $q->where('store_id', $range->storeId))
                             ->groupBy('referer_host', 'utm_source');
@@ -50,6 +57,13 @@ class VisitorSourcesTable extends BaseWidget
                     ->label('Ziyaret Sayısı')
                     ->sortable()
                     ->alignEnd(),
+                Tables\Columns\TextColumn::make('returning_share')
+                    ->label('Yeni vs Dönen')
+                    ->state(fn ($record) => $record->count > 0
+                        ? '%'.round($record->returning_count / $record->count * 100, 1).' dönen'
+                        : '—')
+                    ->badge()
+                    ->color('gray'),
             ]);
     }
 }
