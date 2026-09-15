@@ -1,12 +1,20 @@
 # Current Task
 
-## 🔴 ACİL — Production veritabanı bozuk, site 404 veriyor (2026-09-15 gece sonu)
+## ✅ Çözüldü — Production veritabanı olayı (2026-09-15 gece sonu)
 
-**Şu an DB durumu (son kontrol):** `stores=2, products=149, categories=37,
-guest_messages=112, song_requests=2, visitors=94901, interactions=57317,
-store_tables=102` ama **`visits=9`** — olması gereken (visitors/interactions
-sayısıyla orantılı) on binlerce yerine sadece 9. `visits` tutarsız olduğu için
-site canlıda 404/hata veriyor.
+**Kullanıcı restore'u çalıştırdı, site doğrulandı: `HTTP 200`.** Son DB durumu:
+`stores=2, products=149, categories=37, guest_messages=112, song_requests=2,
+visitors=94905, interactions=57317, store_tables=102`. `visits=15` (düşük,
+olması gereken on binlerce yerine) ama **kullanıcı bunu sorun olarak görmedi**
+— zaten planın §8'inde (tam sıfırlama) visitor'a bağlı tablolar TRUNCATE
+CASCADE ile sıfırlanacaktı, `visits` de oraya dahildi.
+
+**Kalan teknik not:** Restore sırasında `interactions.visit_id` foreign key
+constraint'i tam eklenemedi (bkz. aşağıdaki decisions.md kaydı) — şu an
+`interactions` (57.317 satır) büyük ölçüde artık var olmayan eski
+`visit_id`'lere referans veriyor ama bu enforce edilmiyor (FK eksik).
+§8 tam sıfırlaması (commit #9) uygulanırken bu görmezden gelinebilir —
+zaten hepsi TRUNCATE ile temizlenecek; FK eksikliği sıfırlamayı engellemez.
 
 **Ne oldu:** Claude bir widget bug'ını debug ederken `php artisan tinker`
 komutunu `DB_DATABASE=qr_menu_test` önekini UNUTARAK çalıştırdı → komut
@@ -45,19 +53,11 @@ komut mu) kesin olarak tespit edilemedi.
    (Bu sefer `--clean` YOK çünkü DB komple boş/yeni olacak, temiz restore
    çakışma yaşamamalı.)
 
-**YENİ CHAT'TE İLK YAPILACAK ŞEY:** Yukarıdaki restore'un çalışıp çalışmadığını
-sor / doğrula. Doğrulama: `stores=2` (Görükle+Floyd), `visits` on binlerce
-satır olmalı (94901 visitor'a yakın), site açılıyor mu kontrol et.
-
-**Ayrıca doğrulanmalı:** Olay sırasında (restore beklerken) canlıya gelen iki
-Telegram mesajında (21:14, "Köle" ve "Görükle" kullanıcılarından, "Massive
-Attack çalar mısınız?") masa bilgisi doğru geldi ("Masa: Masa 7") ama
-**"bu mağazada Spotify bağlı değil"** uyarısı vardı — Görükle'nin normalde
-Spotify'ı bağlı olması gerekiyordu (önceki oturumda doğrulanmıştı). Restore
-sonrası `Store::where('slug','gorukle')->first()->hasSpotify()` ve
-`spotify_access_token`/`spotify_refresh_token` kontrol edilmeli — bozuk DB
-durumunun mu sebep olduğu (muhtemel) yoksa ayrı bir regresyon mu olduğu
-netleşmeli.
+**Doğrulandı, sorun yok:** Olay sırasında (restore beklerken) canlıya gelen
+Telegram mesajlarında "Spotify bağlı değil" uyarısı görülmüştü — restore
+tamamlandıktan sonra kontrol edildi: `Görükle.hasSpotify()=true`,
+`refresh_token` sağlam. O uyarı yalnızca restore ortasındaki geçici bozuk DB
+anının yansımasıymış, gerçek bir regresyon değil.
 **Restore bu oturumun TÜM commit'lerinden (analitik insights #1-6) önceki
 18:28 durumuna döner** — kod (git) etkilenmez, ama:
 - `interactions.meta`, `guest_messages.visit_id/table_id` gibi bu oturumda
