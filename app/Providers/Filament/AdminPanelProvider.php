@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\MediaHubStats;
+use App\Filament\Widgets\PollResultsWidget;
+use App\Filament\Widgets\StatsOverview;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -44,7 +47,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(true)
             ->renderHook(
                 \Filament\View\PanelsRenderHook::HEAD_END,
-                fn (): string => '<link rel="stylesheet" href="' . asset('css/filament-custom.css') . '">',
+                fn (): string => '<link rel="stylesheet" href="'.asset('css/filament-custom.css').'">',
             )
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth('full')
@@ -53,10 +56,16 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 Dashboard::class,
             ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            // NOT ->discoverWidgets() — that auto-registers every widget in
+            // app/Filament/Widgets (17+ analytics-only ones included) onto
+            // this main dashboard too, not just the Analitik/Davranış pages
+            // that explicitly list them. Explicit list instead (§9 commit #8).
             ->widgets([
                 AccountWidget::class,
                 // FilamentInfoWidget::class, // Remove default info widget
+                StatsOverview::class,
+                MediaHubStats::class,
+                PollResultsWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
