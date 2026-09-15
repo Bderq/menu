@@ -44,12 +44,22 @@ override'ıyla devreye giriyor. Herhangi bir `tinker`/`psql`/migration
 komutundan önce bağlı DB açıkça teyit edilecek
 (`DB::connection()->getDatabaseName()` veya `DB_DATABASE=` öneki).
 
+**Commit #7 tamamlandı** (canlıda, migration gerektirmedi — şema değişikliği
+yok, sadece PHP): `HeatmapWeekHour`, `TableQrActivityTable` (eski
+`TopTablesTable`'ın yerine geçti, silindi), `ReturnWithinDayStat`,
+`SongRequestStat`, `ReturningVisitorStat`, `VisitorSourcesTable`'a "Yeni vs
+Dönen" sütunu, `GuestMessagesByHourTable`, `GoogleReviewFunnel` (eski
+`GoogleReviewStatsWidget`'ın yerine geçti, silindi — kişi bazlı, aralık+şube
+filtreli, "cevapsız" ayrı, URL'siz mağazada "Pasif" uyarısı). 10 test
+eklendi, hepsi ilk denemede geçti (önceki commit'lerin tuzaklarından ders
+alındı). Canlıda `/admin/analytics` ve `/gorukle` 500 vermiyor doğrulandı.
+
 ## Sırada / Next
-1. **Commit #7**: `feat(analytics): yoğunluk, masa QR aktivitesi, sadakat,
-   mesaj widget'ları` (§2.1, §2.4, §2.5 — Analitik sayfasına;
-   `GoogleReviewFunnel` yeniden yazımı da burada).
-2. Commit #8: ana panelden analitik widget'larını kaldırma.
-3. Commit #9: 2-3 gün gözlem + §8 tam sıfırlama (TRUNCATE CASCADE,
+1. Commit #8: ana panelden analitik widget'larını kaldırma (`discoverWidgets`
+   şu an TÜM widget'ları `/admin` ana paneline de otomatik ekliyor — bu
+   commit'te widget'lara `canView()` kısıtı eklenip yalnızca Analitik/
+   Davranış sayfalarında görünmeleri sağlanacak).
+2. Commit #9: 2-3 gün gözlem + §8 tam sıfırlama (TRUNCATE CASCADE,
    guest_messages+song_requests korunur). Not: `interactions.visit_id`
    foreign key'i restore sırasında tam eklenemedi (bkz. decisions.md) —
    bu sıfırlamayı engellemez, TRUNCATE zaten hepsini temizleyecek.
