@@ -8,16 +8,16 @@ Canlıda `config:cache` yenilendi (yeni `config/analytics.php` yüklenmeden
 Yedekler: `storage/backups/qr_menu_db_full_20260915_182821.dump` (+ analytics-only
 dump, uploads tar, worktree patch).
 
-**Canlıda henüz yapılmayan deploy adımları** (izin gerektirdi):
-1. `php artisan migrate --force` → `2026_09_15_180000_add_analytics_indexes` bekliyor
-2. `php artisan optimize && php artisan filament:optimize` (route/filament cache'i
-   yeni widget'larla tazele)
-3. `www-data` crontab'ına `* * * * * cd /var/www/qr-menu && /usr/bin/php artisan schedule:run`
-   (spotify-agent ve erp-crash-test için zaten aynı satır var)
-4. `/admin/analytics` sayfasının canlıda gözle doğrulanması (filtre formu + trend grafiği)
-   (login gerektiği için Claude açamadı)
-5. ~~İlk prune~~ → **iptal**: kullanıcı prune yerine tam sıfırlama tercih etti
-   (aşağıdaki insights planı §8). Cron satırı yine de eklenmeli (schedule tanımlı).
+**Deploy adımları — durum (2026-09-15 gece, kullanıcı elle uyguladı, Claude doğruladı):**
+1. ✅ `migrate --force` çalıştı → `2026_09_15_180000_add_analytics_indexes` [16] Ran
+2. ✅ `optimize` çalıştı → `bootstrap/cache/config.php` ve `routes-v7.php` tazelendi (18:59)
+3. ❌→**kalıcı iptal**: kullanıcı `www-data` crontab'ına `schedule:run` satırını
+   eklemekten **vazgeçti** ("cronu çalıştırmadım çünkü ondan vazgeçtim"). Bir daha
+   önerilmeyecek — bilinçli karar, blocker değil.
+4. ⬜ `/admin/analytics` sayfasının gözle doğrulanması hâlâ açık (login gerektiği
+   için Claude yapamıyor); kullanıcı kendi kontrol edebilir.
+   ~~İlk prune~~ → **iptal**: kullanıcı prune yerine tam sıfırlama tercih etti
+   (aşağıdaki insights planı §8).
 
 **Sonraki iş: `docs/PLAN-analytics-insights.md`** — kullanıcı "hepsini beğendim, hepsi
 için plan yap" dedi, plan yazıldı ve commitlendi (`e698cdc`), **uygulama başlamadı**.
@@ -90,9 +90,8 @@ için dükkân wifisindeki herkes tek kotayı paylaşıyordu — çerez bazlına
 ## Açık Sorular / Blockers
 - **Insights planı §10 kararları** (müzik etkisi sütunu, ayrı Davranış sayfası,
   ürün detay süresi 600 sn kırpma, tam vs yumuşak sıfırlama, Floyd review URL'i).
-- **Deploy izni:** `migrate --force`, `optimize`, `filament:optimize`, crontab
-  komutları auto-mode sınıflandırıcısı tarafından "Production Deploy" diye
-  engellendi; kullanıcı elle çalıştıracak ya da izin verecek.
+- ~~Deploy izni~~ → çözüldü: kullanıcı migrate+optimize'ı elle çalıştırdı, cron'dan
+  kalıcı olarak vazgeçti (2026-09-15 gece).
 - **Telegram grubundan şarkı isteği alınsın mı?** Kullanıcı gruba "massive
   attack çal" yazdı ve bir şey olmadı; sistem grup mesajlarını okumuyor
   (tasarım gereği, istekler yalnızca menüden gelir). Gruptan da istek
