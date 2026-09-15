@@ -50,8 +50,16 @@ dump, uploads tar, worktree patch).
    Fix commit #1'e eklendi: o bölümde heartbeat kategori id'si göndermeyi atla.
 3. Heartbeat arka plan → sorun yok, `pagehide` beacon zaten planın bilinen eksiği.
 
-**Artık kod yazmaya engel yok** — sıradaki adım commit #1
-(`interactions.meta` migration + genel `trackEvent`).
+**Commit #1 tamamlandı** (`54300bb`, canlıya henüz migrate edilmedi):
+`interactions.meta` migration, `config/analytics.php` yeni tipler+whitelist,
+`TrackingController@hit` model/id nullable + meta whitelist, `useTracking.js`
+genel `trackEvent`, **En Çok Satanlar heartbeat bug'ı düzeltildi**
+(`Index.jsx` artık yalnızca sayısal id gönderiyor). Testler yeşil (tek bilinen
+kırık test `ProductCreateTest`, ilgisiz), `pint --dirty` temiz, `npm run build`
+başarılı.
+
+**Sıradaki: commit #2** — `feat(analytics): ürün detay süresi, filtre, drawer,
+sekme olayları` (§1 ➕ satırları, kampanya gösterimi hariç — o commit #3'te).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
