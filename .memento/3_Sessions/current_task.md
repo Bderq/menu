@@ -79,9 +79,21 @@ sunucu tarafı tekilleştirme eklendi. 3 test eklendi, tümü yeşil.
 **Not:** `GoogleReviewFunnel` widget'ının yeniden yazımı (kişi bazlı,
 aralık+şube filtreli) burada değil, commit #7'de.
 
-**Sıradaki: commit #5** — `feat(analytics): guest_messages visit/table bağı,
-visits.ended_at, Telegram masa bilgisi` (§4, §10.6 — Telegram bildirimlerine
-masa bilgisi eklenmesi de bu commit'e dahil, önceki oturumda kararlaştırıldı).
+**Commit #5 tamamlandı** (`1ed50e8`, canlıya deploy edilmedi — migration dahil):
+`guest_messages.visit_id`/`table_id`, Telegram'a masa bilgisi
+(`GuestMessage::telegramTableLine()`), `visits.ended_at` her `hit`'te
+güncelleniyor (60sn throttle, WHERE koşuluyla). 4 test eklendi, tümü yeşil.
+**Bu oturumda bulunan yeni bug** (Eloquent gotcha): `GuestMessage`'da ilişki
+`table()` değil `storeTable()` olmalı — taban Model sınıfının
+`protected $table` (DB tablo adı) özelliğiyle çakışıyordu, sınıf içinden
+`$this->table` ilişkiyi değil `"guest_messages"` string'ini döndürüyordu.
+`Visit` modelinde de aynı isimde `table()` ilişkisi var (önceden mevcuttu,
+bu oturumda dokunulmadı) — yalnızca DIŞARIDAN erişimde çalışıyor
+(`$visit->table`), sınıf İÇİNDEN çağrılırsa aynı hataya düşer; ileride
+`Visit` sınıfı içine kod eklenirse bu tuzağa dikkat.
+
+**Sıradaki: commit #6** — `feat(analytics): Davranış sayfası (keşif, tercih
+widget'ları)` (§2.2, §2.3 — yeni `BehaviorDashboard` Filament sayfası).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
