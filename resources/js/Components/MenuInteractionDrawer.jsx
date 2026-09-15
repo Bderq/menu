@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Filter, MessageSquare, Send, X, Check, Zap, AlertTriangle, Wheat, Egg, Milk, Bean, Nut, Droplets, Fish, HelpCircle, Leaf, Flame, FlaskConical, Flower, Music, ClipboardList } from 'lucide-react';
 import PollDrawerTab from './Polls/PollDrawerTab';
 
-export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venueName = "MEKAN", isOpen, onOpen, onClose, hasMusicPlaying = false, visitorId, initialTab = 'filters', reviewInteractionId = null }) {
+export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venueName = "MEKAN", isOpen, onOpen, onClose, hasMusicPlaying = false, visitorId, initialTab = 'filters', reviewInteractionId = null, trackEvent, openSource = 'button' }) {
     const [activeTab, setActiveTab] = useState(initialTab); // 'filters' | 'feedback' | 'survey'
 
     useEffect(() => {
@@ -12,6 +12,22 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
             setActiveTab(initialTab);
         }
     }, [isOpen, initialTab]);
+
+    // Analytics: fires once when the drawer opens (tab = whatever it opens on),
+    // and again from each tab button's own click handler below — not from a
+    // generic effect on `activeTab`, which would double-fire together with the
+    // isOpen-driven initialTab sync effect above.
+    useEffect(() => {
+        if (isOpen) {
+            trackEvent?.('drawer_open', null, null, { tab: initialTab || activeTab, source: openSource });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen]);
+
+    const switchTab = (tab) => {
+        setActiveTab(tab);
+        trackEvent?.('drawer_open', null, null, { tab, source: openSource });
+    };
     const [isAllergensOpen, setIsAllergensOpen] = useState(false);
     const [filters, setFilters] = useState({
         vegan: false,
@@ -279,7 +295,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                     {/* Tabs */}
                                     <div className="flex border-b-8 border-pitch-black shrink-0 bg-pitch-black gap-1 p-1 pl-4 sm:pl-6 overflow-hidden">
                                         <button
-                                            onClick={() => setActiveTab('filters')}
+                                            onClick={() => switchTab('filters')}
                                             className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
                                             ${activeTab === 'filters' ? 'bg-pub-gold text-pitch-black -rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
                                             style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}
@@ -287,7 +303,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                             <Filter size={20} strokeWidth={2.5} /> Filtre
                                         </button>
                                         <button
-                                            onClick={() => setActiveTab('feedback')}
+                                            onClick={() => switchTab('feedback')}
                                             className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
                                             ${activeTab === 'feedback' ? 'bg-pub-gold text-pitch-black rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
                                             style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}
@@ -295,7 +311,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                             <MessageSquare size={20} strokeWidth={2.5} /> Ses Ver
                                         </button>
                                         <button
-                                            onClick={() => setActiveTab('survey')}
+                                            onClick={() => switchTab('survey')}
                                             className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
                                             ${activeTab === 'survey' ? 'bg-pub-gold text-pitch-black rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
                                             style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}

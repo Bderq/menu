@@ -54,6 +54,30 @@ export const useTracking = (activeCategory, activeProduct) => {
         axios.post('/tracking/hit', payload).catch(() => {});
     }, []);
 
+    // Same event, but fired via sendBeacon — used when the page is being
+    // unloaded (pagehide) and a normal axios request could be cancelled
+    // before it reaches the server. sendBeacon can't set custom headers, so
+    // the CSRF token travels as a form field instead of the X-XSRF-TOKEN
+    // header axios normally sends, and nested meta keys use PHP's bracket
+    // notation so Laravel parses them back into an array.
+    const trackEventBeacon = useCallback((type, model = null, id = null, meta = null) => {
+        if (!navigator.sendBeacon) return;
+
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        if (!token) return;
+
+        const params = new URLSearchParams();
+        params.set('_token', token);
+        params.set('type', type);
+        if (model) params.set('model', model);
+        if (id) params.set('id', id);
+        if (meta) {
+            Object.entries(meta).forEach(([key, value]) => params.set(`meta[${key}]`, value));
+        }
+
+        navigator.sendBeacon('/tracking/hit', params);
+    }, []);
+
     // Send Heartbeat / Continuous view log
     const sendHeartbeat = useCallback((category) => {
         if (!category) return;
@@ -132,5 +156,5 @@ export const useTracking = (activeCategory, activeProduct) => {
         });
     }, []);
 
-    return { trackClick, trackEvent, toggleVote };
+    return { trackClick, trackEvent, trackEventBeacon, toggleVote };
 };

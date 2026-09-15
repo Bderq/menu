@@ -57,7 +57,8 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
         return /^\d+$/.test(tail) ? tail : null;
     })();
 
-    const { trackClick, toggleVote } = useTracking(resolvedTrackingCategoryId);
+    const { trackClick, trackEvent, trackEventBeacon, toggleVote } = useTracking(resolvedTrackingCategoryId);
+    const [drawerSource, setDrawerSource] = useState('button');
 
     // Dynamic Theme Color Implementation
     useEffect(() => {
@@ -188,6 +189,33 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
         }
     }, [mainTab, currentGroups]);
 
+    // Analytics: main tab switch. Skipped on mount (the initial 'campaign' tab
+    // isn't a user action) via the ref guard.
+    const isFirstTabRender = useRef(true);
+    useEffect(() => {
+        if (isFirstTabRender.current) {
+            isFirstTabRender.current = false;
+            return;
+        }
+        trackEvent('tab', null, null, { tab: mainTab });
+    }, [mainTab, trackEvent]);
+
+    // Analytics: diet filter changes, debounced so rapid toggles collapse into
+    // one event. Uses the same resolved (guaranteed-numeric-or-null) category
+    // id as heartbeat — "aktif ana kategori" isn't a real DB id on the
+    // frontend (group.id is a slug), so this is the closest reliable proxy.
+    const isFirstFilterRender = useRef(true);
+    useEffect(() => {
+        if (isFirstFilterRender.current) {
+            isFirstFilterRender.current = false;
+            return;
+        }
+        const timer = setTimeout(() => {
+            trackEvent('filter', resolvedTrackingCategoryId ? 'Category' : null, resolvedTrackingCategoryId, activeFilters);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [activeFilters, resolvedTrackingCategoryId, trackEvent]);
+
     const safeCenterScroll = (container, target) => {
         if (!container || !target) return;
         const scrollLeft = target.offsetLeft - (container.offsetWidth / 2) + (target.offsetWidth / 2);
@@ -241,13 +269,34 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
         }
     }, [activeSubCategory]);
 
+    // Analytics: dwell time on the product detail modal. §10.3 — capped at 600s
+    // ("forgotten open" rather than a real read), one event per product per
+    // open episode (flushed when it closes OR when swiping to the next one).
+    const MAX_PRODUCT_VIEW_SECONDS = 600;
+    const productViewRef = useRef(null); // { id, from, startedAt }
+
+    const flushProductView = () => {
+        if (!productViewRef.current) return;
+        const { id, from, startedAt } = productViewRef.current;
+        const seconds = Math.min(MAX_PRODUCT_VIEW_SECONDS, Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
+        trackEvent('product_view', 'Product', id, { seconds, from });
+        productViewRef.current = null;
+    };
+
     // Handle Item Detail Open
     const openDetails = (item) => {
+        flushProductView();
         setSelectedItem(item);
         setSelectedOption(item.options ? item.options[0] : null);
-        
+        productViewRef.current = { id: item.id, from: 'list', startedAt: Date.now() };
+
         // Track Product View (mapped to click in this UI as it opens detail)
         trackClick('Product', item.id);
+    };
+
+    const closeDetails = () => {
+        flushProductView();
+        setSelectedItem(null);
     };
 
     const [direction, setDirection] = useState(0); // -1 for left, 1 for right
@@ -262,9 +311,26 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
 
         setDirection(newDirection);
         const nextItem = navigationProducts[nextIndex];
+        flushProductView();
         setSelectedItem(nextItem);
         setSelectedOption(nextItem.options ? nextItem.options[0] : null);
+        productViewRef.current = { id: nextItem.id, from: 'next', startedAt: Date.now() };
     };
+
+    // Flush the open product view (if any) via sendBeacon when the page is
+    // being unloaded/backgrounded — a normal axios request can be cancelled
+    // mid-flight when the tab closes, sendBeacon is guaranteed to be sent.
+    useEffect(() => {
+        const handlePageHide = () => {
+            if (!productViewRef.current) return;
+            const { id, from, startedAt } = productViewRef.current;
+            const seconds = Math.min(MAX_PRODUCT_VIEW_SECONDS, Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
+            trackEventBeacon('product_view', 'Product', id, { seconds, from });
+            productViewRef.current = null;
+        };
+        window.addEventListener('pagehide', handlePageHide);
+        return () => window.removeEventListener('pagehide', handlePageHide);
+    }, [trackEventBeacon]);
 
     const swipeVariants = {
         enter: (direction) => ({
@@ -632,7 +698,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                     <>
                         <motion.div
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                            onClick={() => setSelectedItem(null)}
+                            onClick={() => closeDetails()}
                             className="fixed inset-0 bg-pitch-black/80 backdrop-blur-md"
                             style={{ zIndex: 200 }}
                         />
@@ -813,7 +879,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
 
                             {/* Floating UI Elements above swipeable content */}
                              <button 
-                                onClick={() => setSelectedItem(null)} 
+                                onClick={() => closeDetails()} 
                                 className="absolute top-10 right-6 z-[210] bg-white text-pitch-black p-2 border-2 border-pitch-black shadow-[4px_4px_0_0_#000] active:translate-x-1 active:translate-y-1 active:shadow-none"
                                 style={{ marginTop: 'env(safe-area-inset-top, 0px)' }}
                              >
@@ -830,12 +896,14 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 onFilterChange={setActiveFilters}
                 venueName={store ? store.name : "MEKAN"}
                 isOpen={isDrawerOpen}
-                onOpen={() => setIsDrawerOpen(true)}
+                onOpen={() => { setDrawerSource('button'); setIsDrawerOpen(true); }}
                 onClose={() => setIsDrawerOpen(false)}
                 hasMusicPlaying={hasMusicPlaying}
                 visitorId={visitorId}
                 initialTab={drawerTab}
                 reviewInteractionId={reviewInteractionId}
+                trackEvent={trackEvent}
+                openSource={drawerSource}
             />
 
             <NowPlayingPeek
@@ -856,6 +924,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 onOpenSesVer={(id) => {
                     setReviewInteractionId(id);
                     setDrawerTab('feedback');
+                    setDrawerSource('review_popup');
                     setIsDrawerOpen(true);
                 }}
             />
