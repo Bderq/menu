@@ -476,3 +476,17 @@
 - **Affects:** `tests/TestCase.php` (global koruma, tüm gelecek testleri
   kapsar), `tests/Feature/GuestMessageTableLinkTest.php`
 - **Supersedes:** none
+
+### 2026-09-15 gece sonu Fix (uygulandı, commit `e68f4f8`): Masa re-scan oturumu güncellemiyordu
+- **Symptom:** Kullanıcı sordu: "A3'ü okutup Ses Ver'e yazsam, sonra A8'i
+  okutup tekrar yazsam sistem nasıl davranır?" Kod izlendi: ikinci mesaj da
+  A3 olarak işaretlenirdi.
+- **Root cause:** `TrackVisitor.php` yalnızca `! $visit->table_id` (oturumun
+  masası hâlâ boşsa) güncelliyordu — aynı 30 dk'lık oturum penceresinde
+  farklı bir masa okutulursa görmezden geliniyordu.
+- **Fix:** Koşul `$visit->table_id !== $tableId`'ye çevrildi — her gerçek
+  `?masa=` taşıyan sayfa yüklemesi (yalnızca menü sayfası bunu taşır, SPA'nın
+  kendi XHR'ları taşımaz) oturumun masasını günceller. Test eklendi
+  (A3→A8 re-scan, aynı visit güncelleniyor, yeni visit açılmıyor).
+- **Affects:** `app/Http/Middleware/TrackVisitor.php`
+- **Supersedes:** none
