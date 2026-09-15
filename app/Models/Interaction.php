@@ -11,6 +11,13 @@ class Interaction extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'meta' => 'array',
+        ];
+    }
+
     public function visit()
     {
         return $this->belongsTo(Visit::class);

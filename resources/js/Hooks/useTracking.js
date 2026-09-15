@@ -40,26 +40,31 @@ export const useTracking = (activeCategory, activeProduct) => {
         }
     }, []);
 
+    // Generic event logger — every interaction (click, view, heartbeat, and the
+    // model-less events like tab/filter/drawer_open) goes through this.
+    // model/id are omitted for events with no target; meta is only kept
+    // server-side for types with a whitelist (config('analytics.interaction_meta')).
+    const trackEvent = useCallback((type, model = null, id = null, meta = null, duration = null) => {
+        const payload = { type };
+        if (model) payload.model = model;
+        if (id) payload.id = id;
+        if (meta) payload.meta = meta;
+        if (duration !== null) payload.duration = duration;
+
+        axios.post('/tracking/hit', payload).catch(() => {});
+    }, []);
+
     // Send Heartbeat / Continuous view log
     const sendHeartbeat = useCallback((category) => {
         if (!category) return;
-        
-        axios.post('/tracking/hit', {
-            type: 'heartbeat',
-            model: 'Category',
-            id: category, // This should be the database ID if possible, or we resolve on backend
-            duration: 10
-        }).catch(() => {});
-    }, []);
+
+        trackEvent('heartbeat', 'Category', category, null, 10);
+    }, [trackEvent]);
 
     // Log individual interaction
     const trackClick = useCallback((model, id) => {
-        axios.post('/tracking/hit', {
-            type: 'click',
-            model: model,
-            id: id
-        }).catch(() => {});
-    }, []);
+        trackEvent('click', model, id);
+    }, [trackEvent]);
 
     useEffect(() => {
         // 1. Initial Fingerprint Sync
@@ -113,16 +118,12 @@ export const useTracking = (activeCategory, activeProduct) => {
         // Only log if the user stays on the category for at least 2.5 seconds
         const timer = setTimeout(() => {
             lastCategory.current = activeCategory;
-            
-            axios.post('/tracking/hit', {
-                type: 'view',
-                model: 'Category',
-                id: activeCategory
-            }).catch(() => {});
+
+            trackEvent('view', 'Category', activeCategory);
         }, 2500);
 
         return () => clearTimeout(timer);
-    }, [activeCategory]);
+    }, [activeCategory, trackEvent]);
 
     // Toggle Product Vote (Like)
     const toggleVote = useCallback((productId) => {
@@ -131,5 +132,5 @@ export const useTracking = (activeCategory, activeProduct) => {
         });
     }, []);
 
-    return { trackClick, toggleVote };
+    return { trackClick, trackEvent, toggleVote };
 };

@@ -33,7 +33,25 @@ return [
         'Campaign' => \App\Models\Campaign::class,
     ],
 
-    'interaction_types' => ['view', 'click', 'heartbeat'],
+    'interaction_types' => [
+        'view', 'click', 'heartbeat',
+        'product_view', 'filter', 'drawer_open', 'campaign_impression', 'tab',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Allowed `meta` keys per interaction type
+    |--------------------------------------------------------------------------
+    | POST /tracking/hit accepts a `meta` object only for types listed here;
+    | any key not in the type's whitelist is stripped before saving. Types not
+    | listed here may not send `meta` at all (kept null).
+    */
+    'interaction_meta' => [
+        'product_view' => ['seconds', 'from'],
+        'filter' => ['vegan', 'vegetarian', 'glutenFree'],
+        'drawer_open' => ['tab', 'source'],
+        'tab' => ['tab'],
+    ],
 
     // Seconds of inactivity after which a new visit (session) is opened.
     'session_minutes' => 30,

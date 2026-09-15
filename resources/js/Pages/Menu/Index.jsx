@@ -46,9 +46,18 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
     const [reviewInteractionId, setReviewInteractionId] = useState(null);
 
     // Analytics Tracking
-    const { trackClick, toggleVote } = useTracking(
-        mainTab === 'campaign' ? null : (activeSubCategory?.includes('-') ? activeSubCategory.split('-').pop() : activeSubCategory)
-    );
+    // activeSubCategory is "{groupSlugOrId}-{subCategoryDbId}" — the trailing
+    // segment is normally the real numeric Category id. The synthetic "En Çok
+    // Satanlar" group is the exception (its sub id is a slug, e.g.
+    // "best-sellers-sub-icecekler"), so the resolved value there isn't a real
+    // category id; guard for that instead of sending garbage to /tracking/hit.
+    const resolvedTrackingCategoryId = (() => {
+        if (mainTab === 'campaign' || !activeSubCategory) return null;
+        const tail = activeSubCategory.includes('-') ? activeSubCategory.split('-').pop() : activeSubCategory;
+        return /^\d+$/.test(tail) ? tail : null;
+    })();
+
+    const { trackClick, toggleVote } = useTracking(resolvedTrackingCategoryId);
 
     // Dynamic Theme Color Implementation
     useEffect(() => {

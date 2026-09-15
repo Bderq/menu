@@ -19,17 +19,28 @@ class TrackingController extends Controller
 
         $data = $request->validate([
             'type' => ['required', Rule::in(config('analytics.interaction_types'))],
-            'model' => ['required', Rule::in(array_keys($models))],
-            'id' => ['required', 'integer', 'min:1'],
+            // Drawer/tab events have no target model at all; filter events may or may not
+            // (active category, or none). id is only required when a model is given.
+            'model' => ['nullable', Rule::in(array_keys($models))],
+            'id' => ['nullable', 'required_with:model', 'integer', 'min:1'],
             'duration' => ['nullable', 'integer', 'min:0', 'max:'.config('analytics.max_hit_duration', 60)],
+            'meta' => ['nullable', 'array'],
         ]);
+
+        // Only keys whitelisted for this type survive; anything else (and any
+        // meta on a type with no whitelist) is dropped rather than stored.
+        $allowedMetaKeys = config('analytics.interaction_meta.'.$data['type'], []);
+        $meta = ! empty($data['meta']) && $allowedMetaKeys
+            ? (array_intersect_key($data['meta'], array_flip($allowedMetaKeys)) ?: null)
+            : null;
 
         \App\Models\Interaction::create([
             'visit_id' => $visitId,
-            'interactable_type' => $models[$data['model']],
-            'interactable_id' => $data['id'],
+            'interactable_type' => isset($data['model']) ? $models[$data['model']] : null,
+            'interactable_id' => $data['id'] ?? null,
             'type' => $data['type'],
             'duration_seconds' => $data['duration'] ?? 0,
+            'meta' => $meta,
         ]);
 
         return response()->json(['status' => 'success']);

@@ -53,6 +53,32 @@ class TrackingHitValidationTest extends TestCase
         $this->assertDatabaseCount('interactions', 0);
     }
 
+    public function test_model_less_event_is_stored_without_target(): void
+    {
+        // Postgres' `json` column (unlike `jsonb`) has no `=` operator, so meta
+        // is checked by loading the row rather than via assertDatabaseHas.
+        $this->hit(['type' => 'tab', 'meta' => ['tab' => 'drink']])->assertOk();
+
+        $interaction = \App\Models\Interaction::where('type', 'tab')->firstOrFail();
+        $this->assertNull($interaction->interactable_type);
+        $this->assertNull($interaction->interactable_id);
+        $this->assertSame(['tab' => 'drink'], $interaction->meta);
+    }
+
+    public function test_meta_is_stripped_to_whitelisted_keys_for_its_type(): void
+    {
+        // 'tab' isn't in filter's whitelist (vegan/vegetarian/glutenFree) so it's dropped,
+        // and a type with no whitelist entry (heartbeat) never persists meta at all.
+        $this->hit(['type' => 'filter', 'meta' => ['vegan' => true, 'tab' => 'drink']])->assertOk();
+        $this->hit(['type' => 'heartbeat', 'model' => 'Category', 'id' => 7, 'meta' => ['seconds' => 12]])->assertOk();
+
+        $filter = \App\Models\Interaction::where('type', 'filter')->firstOrFail();
+        $this->assertSame(['vegan' => true], $filter->meta);
+
+        $heartbeat = \App\Models\Interaction::where('type', 'heartbeat')->firstOrFail();
+        $this->assertNull($heartbeat->meta);
+    }
+
     public function test_hit_without_cookie_is_rejected(): void
     {
         $this->withHeader('User-Agent', self::UA)
