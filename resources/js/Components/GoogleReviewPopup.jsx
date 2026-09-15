@@ -42,6 +42,12 @@ export default function GoogleReviewPopup({
             .then(res => res.json())
             .then(data => {
                 if (data.id) setInteractionId(data.id);
+                // Mark as seen the moment the server confirms "showed" — not
+                // on dismiss/no. Otherwise someone who saw the popup and just
+                // navigated away (never clicked anything) has no local mark
+                // and gets shown it again next visit, even though the server
+                // already has a "showed, no response" record for them.
+                localStorage.setItem(`google_review_seen_${storeSlug}`, '1');
             })
             .catch(err => console.error('Failed to log interaction showed:', err));
 
@@ -102,8 +108,12 @@ export default function GoogleReviewPopup({
     };
 
     const handleGoogleRedirect = () => {
-        handleDismiss();
-        
+        // Just hide the UI — do NOT call handleDismiss() here, it would PATCH
+        // status='dismissed' and overwrite the 'accepted' status this person
+        // already has from clicking "Evet". The seen-mark was already set the
+        // moment the popup showed, so nothing else needs to happen locally.
+        setIsVisible(false);
+
         if (interactionId) {
             fetch(`/api/${storeSlug}/review-interaction/${interactionId}/google-clicked`, {
                 method: 'POST',
