@@ -71,10 +71,17 @@ test ilgisiz).
 CTR, Gösterim/Gün). Test eklendi, tüm testler yeşil (tek bilinen kırık test
 ilgisiz), `pint --dirty` temiz, `npm run build` başarılı.
 
-**Sıradaki: commit #4** — `fix(review): evet→Google akışı, tek gösterim,
-cevapsız durumu` (§3 — bu oturumda bulunan Google review hunisi kök nedeni:
-`GoogleReviewPopup.handleGoogleRedirect` önce `handleDismiss()` çağırıyor).
-Bağımsız commit, diğerlerine bağımlı değil.
+**Commit #4 tamamlandı** (`1bf36e3`, canlıya deploy edilmedi): Google review
+hunisi kök neden fix'i — `handleGoogleRedirect` artık `handleDismiss()`
+çağırmıyor, `google-clicked` backend'de `status='accepted'` sabitliyor,
+`showed` başarılı olunca localStorage işareti hemen konuyor, 30 gün
+sunucu tarafı tekilleştirme eklendi. 3 test eklendi, tümü yeşil.
+**Not:** `GoogleReviewFunnel` widget'ının yeniden yazımı (kişi bazlı,
+aralık+şube filtreli) burada değil, commit #7'de.
+
+**Sıradaki: commit #5** — `feat(analytics): guest_messages visit/table bağı,
+visits.ended_at, Telegram masa bilgisi` (§4, §10.6 — Telegram bildirimlerine
+masa bilgisi eklenmesi de bu commit'e dahil, önceki oturumda kararlaştırıldı).
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
