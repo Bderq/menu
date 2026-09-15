@@ -386,7 +386,7 @@
   DietFilterStat,FoodDrinkByHourChart}.php`
 - **Supersedes:** none
 
-### 🔴 2026-09-15 gece sonu Incident (KRİTİK, çözüm doğrulanmadan bırakıldı): Claude production veritabanını yanlışlıkla sildi
+### 🔴 2026-09-15 gece sonu Incident (KRİTİK, ÇÖZÜLDÜ): Claude production veritabanını yanlışlıkla sildi
 - **Symptom:** `php artisan tinker` ile bir widget bug'ı debug edilirken
   `DB_DATABASE=qr_menu_test` öneki unutuldu → komut varsayılan bağlantı
   üzerinden **production** DB'sine (`qr_menu_db`) gitti. Debug amaçlı
@@ -412,21 +412,39 @@
      guest_messages/song_requests/visitors/interactions/store_tables` doğru
      geri geldi ama `visits` bozuk kaldı (9 satır, olması gereken on binlerce
      yerine) — site hâlâ hatalı.
-  4. Temiz kurtarma komut dizisi kullanıcıya verildi (DROP DATABASE + CREATE
-     DATABASE + `pg_restore` --clean OLMADAN, boş DB'ye) ama **bu oturum
-     bitene kadar çalıştırılıp çalıştırılmadığı teyit edilmedi.**
-- **Yeni oturumda ilk iş:** restore'u doğrula (bkz. `current_task.md`
-  🔴 bölümü), sonra `migrate --force` + `config:cache` + `optimize`, sonra
-  Görükle'nin Spotify bağlantısının (olay sırasında gelen bir Telegram
-  mesajında "Spotify bağlı değil" uyarısı görüldü) sağlam olduğunu doğrula.
-- **Alınan ders / kural:** Bu sunucuda ayrı dev/staging yok — tek `qr_menu_db`
-  production var, `qr_menu_test` yalnızca `phpunit.xml`'in `DB_DATABASE`
-  override'ıyla devreye giriyor. Bundan sonra: (1) herhangi bir `tinker`/`psql`
-  komutundan önce hangi DB'ye bağlı olunduğu **açıkça** teyit edilecek
-  (`DB::connection()->getDatabaseName()` veya komutta açık `DB_DATABASE=`
-  öneki), (2) debug amaçlı test verisi ASLA öneki olmadan varsayılan
-  bağlantıya yazılmayacak, (3) yıkıcı komutlardan önce mevcut satır
-  sayıları kontrol edilecek.
-- **Affects:** production `qr_menu_db` (veri), bu oturumun commit #7 ve
-  sonrası tüm planı restore doğrulanana kadar duraklatıldı.
+  4. Kullanıcı temiz kurtarma komut dizisini (DROP DATABASE + CREATE
+     DATABASE + `pg_restore` --clean OLMADAN, boş DB'ye) çalıştırdı — site
+     `HTTP 200`'e döndü, tüm gerçek veri geri geldi (`visits` hariç düşük
+     kaldı ama kullanıcı zaten §8 tam sıfırlamasında oraya dokunacaktı,
+     sorun etmedi).
+  5. **İkinci dalga:** Restore `migrations` takip tablosunu da eskiye
+     döndürdüğü için 3 migration "Pending" kaldı — biri (`2026_09_15_180000_
+     add_analytics_indexes`) fiziksel olarak KISMEN uygulanmış haldeydi
+     (yalnızca `visits` tablosunun 4 index'i vardı, diğer 5 eksikti —
+     muhtemelen ilk yarım kalan `pg_restore --clean` denemesinden kalma).
+     Kullanıcı "Ses Ver" formunu denedi, kod (`guest_messages.visit_id/
+     table_id` yazan) zaten canlıydı ama kolonlar yoktu → "HATA OLUŞTU".
+     Eksik 5 index `CREATE INDEX IF NOT EXISTS` ile eklendi, migration
+     elle işaretlendi, kalan 2 migration normal `migrate --force` ile
+     çalıştı, cache tazelendi. **Kullanıcı formu tekrar denedi, çalıştı.**
+  6. Görükle'nin Spotify bağlantısı da ayrıca doğrulandı (`hasSpotify()=
+     true`) — olay sırasında görülen "Spotify bağlı değil" uyarısı yalnızca
+     restore ortasındaki geçici bozuk DB anının yansımasıymış.
+- **Alınan ders / kural (kalıcı, `tech_stack.md`'ye de işlendi):**
+  1. Bu sunucuda ayrı dev/staging yok — tek `qr_menu_db` production var,
+     `qr_menu_test` yalnızca `phpunit.xml`'in `DB_DATABASE` override'ıyla
+     devreye giriyor. Herhangi bir `tinker`/`psql`/migration komutundan önce
+     hangi DB'ye bağlı olunduğu **açıkça** teyit edilecek
+     (`DB::connection()->getDatabaseName()` veya `DB_DATABASE=` öneki).
+  2. Bu projede **ayrı bir deploy adımı yok** — `/var/www/qr-menu` doğrudan
+     canlıda serve ediliyor, her commit anında canlıya çıkıyor. Yalnızca DB
+     migration'ları manuel kalıyor — kod+migration içeren bir commit'ten
+     sonra migration'ı unutmadan hemen `migrate --force` çalıştırılmalı,
+     aksi halde kod-şema senkronsuzluğu canlıda anında hataya yol açar.
+  3. Bir restore sonrası yalnızca veri değil, `migrations` takip tablosu da
+     eski hale döner — restore sonrası **mutlaka** `migrate:status` kontrol
+     edilmeli, kısmen uygulanmış migration'lara (fiziksel obje var ama
+     tabloda "Pending") dikkat edilmeli.
+- **Affects:** production `qr_menu_db` (veri + şema), commit #7 ve sonrası
+  artık serbest.
 - **Supersedes:** none
