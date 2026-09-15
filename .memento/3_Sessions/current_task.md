@@ -65,9 +65,16 @@ başarılı.
 `tab`. `npm run build` başarılı, backend testleri yeşil (tek bilinen kırık
 test ilgisiz).
 
-**Sıradaki: commit #3** — `feat(analytics): kampanya gösterimi + CTR`
-(IntersectionObserver ile `campaign_impression`, `CampaignFunnelTable`;
-§7'de çözülen "çift sayım" kararına göre oturumda kampanya başına 1 impression).
+**Commit #3 tamamlandı** (`c814947`, canlıya deploy edilmedi):
+`campaign_impression` (IntersectionObserver, oturum başına kampanya başına 1),
+`CampaignFunnelTable` widget'ı (Analitik sayfasına eklendi: gösterim, tıklama,
+CTR, Gösterim/Gün). Test eklendi, tüm testler yeşil (tek bilinen kırık test
+ilgisiz), `pint --dirty` temiz, `npm run build` başarılı.
+
+**Sıradaki: commit #4** — `fix(review): evet→Google akışı, tek gösterim,
+cevapsız durumu` (§3 — bu oturumda bulunan Google review hunisi kök nedeni:
+`GoogleReviewPopup.handleGoogleRedirect` önce `handleDismiss()` çağırıyor).
+Bağımsız commit, diğerlerine bağımlı değil.
 İçerik: 5 alışkanlık başlığı (yoğunluk, keşif, tercih, kampanya/mesaj, sadakat),
 `interactions.meta` json + yeni olaylar (product_view, filter, drawer_open, tab,
 campaign_impression), Google review hunisi düzeltmesi, "Davranış" adlı ikinci panel
