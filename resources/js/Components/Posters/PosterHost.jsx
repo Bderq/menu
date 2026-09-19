@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import WelcomePopup from './WelcomePopup';
+import StoryPoster from './StoryPoster';
 
 const seenKey = (poster) => `poster_seen:${poster.id}:${poster.updated_at}`;
 
@@ -20,13 +21,12 @@ const markSeen = (poster) => {
     }
 };
 
-// story/snapshot renderers land in later commits; until then any non-welcome
-// set falls back to the plain popup so an admin-created set is never invisible.
 const RENDERERS = {
     welcome: WelcomePopup,
+    story: StoryPoster,
 };
 
-export default function PosterHost({ poster, onOpenChange }) {
+export default function PosterHost({ poster, accent = '#ffb000', onOpenChange }) {
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
@@ -51,7 +51,7 @@ export default function PosterHost({ poster, onOpenChange }) {
 
     return (
         <AnimatePresence>
-            {isOpen && <Renderer key={poster.id} poster={poster} onClose={() => setIsOpen(false)} />}
+            {isOpen && <Renderer key={poster.id} poster={poster} accent={accent} onClose={() => setIsOpen(false)} />}
         </AnimatePresence>
     );
 }
