@@ -7,11 +7,14 @@ use App\Models\Poster;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -140,6 +143,32 @@ class PosterResource extends Resource
                             ]),
                     ]),
 
+                Section::make('Haftalık Takvim (opsiyonel)')
+                    ->description('Posterin hangi gün ve saatlerde gösterileceği (Türkiye saati). Boş bırakırsan her gün, gün boyu gösterilir. Aşağıdaki başlangıç/bitiş tarihiyle birlikte çalışır.')
+                    ->schema([
+                        CheckboxList::make('schedule_days')
+                            ->label('Günler')
+                            ->options(Poster::WEEKDAYS)
+                            ->columns(4)
+                            ->bulkToggleable()
+                            ->helperText('Hiçbiri seçili değilse her gün.'),
+                        Grid::make(2)
+                            ->schema([
+                                TimePicker::make('schedule_from')
+                                    ->label('Başlangıç saati')
+                                    ->seconds(false)
+                                    ->requiredWith('schedule_to'),
+                                TimePicker::make('schedule_to')
+                                    ->label('Bitiş saati')
+                                    ->seconds(false)
+                                    ->requiredWith('schedule_from')
+                                    ->different('schedule_from'),
+                            ]),
+                        Placeholder::make('schedule_hint')
+                            ->hiddenLabel()
+                            ->content('Bitiş saati başlangıçtan küçükse gece yarısını geçen aralık sayılır: Cuma 22:00–02:00, cumartesi 02:00\'ye kadar sürer. Saatler boşsa gün boyu.'),
+                    ]),
+
                 Section::make('Yayın Ayarları')
                     ->schema([
                         Grid::make(2)
@@ -190,6 +219,10 @@ class PosterResource extends Resource
                         default => 'Karşılama',
                     })
                     ->color('info'),
+                TextColumn::make('schedule')
+                    ->label('Takvim')
+                    ->state(fn (Poster $record): string => $record->scheduleSummary())
+                    ->color('gray'),
                 TextColumn::make('frequency')
                     ->label('Sıklık')
                     ->formatStateUsing(fn (string $state): string => match ($state) {
@@ -228,11 +261,16 @@ class PosterResource extends Resource
                             return 'Süresi Doldu';
                         }
                         
+                        if (! $record->isScheduledAt()) {
+                            return 'Takvim dışı';
+                        }
+
                         return 'Aktif';
                     })
                     ->color(fn (string $state): string => match ($state) {
                         'Aktif' => 'success',
                         'Gelecek' => 'info',
+                        'Takvim dışı' => 'warning',
                         'Süresi Doldu' => 'danger',
                         'Pasif' => 'gray',
                         default => 'gray',

@@ -137,6 +137,18 @@ Mevcut tek uç `POST /tracking/hit` kullanılır (`useTracking.trackEvent`); yen
 
 ---
 
+## 7b. Haftalık Takvim (eklendi)
+
+`posters.schedule_days` (json, ISO gün 1=Pzt..7=Paz; boş = her gün), `schedule_from` / `schedule_to` (time).
+- Saatler Europe/Istanbul. Başlangıç dahil, bitiş hariç. Bitiş < başlangıç ise gece yarısını geçen aralık;
+  başladığı güne aittir (Cuma 22:00–02:00 → cumartesi 02:00'ye kadar sürer).
+- Yalnızca bir saat girilmişse veya ikisi aynıysa saat penceresi yok sayılır (admin ikisini de zorunlu tutar).
+- `starts_at`/`ends_at` tarih aralığıyla birlikte çalışır (ikisi de sağlanmalı). `getActive()` öncelik sırasına
+  göre adayları alır, takvimi şu an uygun olan ilkini döner.
+- Sayfa yüklenirken değerlendirilir; poster açıkken pencerenin bitmesi posteri kapatmaz.
+
+---
+
 ## 8. Commit Sırası
 
 1. **Migration'lar + model:** `type`, `poster_slides`, veri taşıma. `PosterSlide` model + `Poster::slides()`. Testler.

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -40,17 +41,91 @@ class Poster extends Model
         'is_active',
         'starts_at',
         'ends_at',
+        'schedule_days',
+        'schedule_from',
+        'schedule_to',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'schedule_days' => 'array',
     ];
 
     public function slides(): HasMany
     {
         return $this->hasMany(PosterSlide::class)->orderBy('sort');
+    }
+
+    public const WEEKDAYS = [
+        1 => 'Pazartesi',
+        2 => 'Salı',
+        3 => 'Çarşamba',
+        4 => 'Perşembe',
+        5 => 'Cuma',
+        6 => 'Cumartesi',
+        7 => 'Pazar',
+    ];
+
+    private const WEEKDAYS_SHORT = [1 => 'Pzt', 2 => 'Sal', 3 => 'Çar', 4 => 'Per', 5 => 'Cum', 6 => 'Cmt', 7 => 'Paz'];
+
+    /** @return list<int> ISO weekdays; empty means every day. */
+    public function scheduleWeekdays(): array
+    {
+        return array_values(array_unique(array_map('intval', $this->schedule_days ?? [])));
+    }
+
+    /** [from, to] as 'H:i', or null when there is no usable daily window (unset, half-set, or from == to). */
+    public function scheduleWindow(): ?array
+    {
+        $from = $this->schedule_from ? substr($this->schedule_from, 0, 5) : null;
+        $to = $this->schedule_to ? substr($this->schedule_to, 0, 5) : null;
+
+        return ($from && $to && $from !== $to) ? [$from, $to] : null;
+    }
+
+    /**
+     * Does the weekly schedule allow showing at $at (app timezone)? A window that
+     * crosses midnight (22:00–02:00) belongs to the day it starts on, so
+     * "Friday 22:00–02:00" still holds at 01:00 on Saturday.
+     */
+    public function isScheduledAt(?CarbonInterface $at = null): bool
+    {
+        $at ??= now();
+        $days = $this->scheduleWeekdays();
+        $dayAllowed = fn (int $isoDay): bool => $days === [] || in_array($isoDay, $days, true);
+
+        $window = $this->scheduleWindow();
+        if ($window === null) {
+            return $dayAllowed($at->dayOfWeekIso);
+        }
+
+        [$from, $to] = $window;
+        $time = $at->format('H:i');
+
+        if ($from < $to) {
+            return $dayAllowed($at->dayOfWeekIso) && $time >= $from && $time < $to;
+        }
+
+        if ($time >= $from) {
+            return $dayAllowed($at->dayOfWeekIso);
+        }
+
+        return $time < $to && $dayAllowed($at->copy()->subDay()->dayOfWeekIso);
+    }
+
+    /** Short human summary for the admin list, e.g. "Cum, Cmt · 22:00–02:00". */
+    public function scheduleSummary(): string
+    {
+        $days = $this->scheduleWeekdays();
+        $dayText = ($days === [] || count($days) === 7)
+            ? 'Her gün'
+            : implode(', ', array_map(fn ($d) => self::WEEKDAYS_SHORT[$d] ?? $d, $days));
+
+        $window = $this->scheduleWindow();
+
+        return $window ? $dayText.' · '.$window[0].'–'.$window[1] : $dayText;
     }
 
     /**
@@ -65,6 +140,7 @@ class Poster extends Model
             ->where(fn($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
             ->where(fn($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
             ->orderByDesc('priority')
-            ->first();
+            ->get()
+            ->first(fn (self $poster) => $poster->isScheduledAt());
     }
 }
