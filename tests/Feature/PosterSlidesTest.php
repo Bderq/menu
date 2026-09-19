@@ -12,6 +12,20 @@ class PosterSlidesTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** The legacy columns are gone after the drop migration; recreate them for the copy-migration tests. */
+    private function withLegacyColumns(): void
+    {
+        (require database_path('migrations/2026_09_19_070000_drop_legacy_content_columns_from_posters_table.php'))->down();
+    }
+
+    private function legacyPoster(array $attributes): Poster
+    {
+        $this->withLegacyColumns();
+        $id = DB::table('posters')->insertGetId(array_merge(['type' => 'welcome', 'created_at' => now(), 'updated_at' => now()], $attributes));
+
+        return Poster::findOrFail($id);
+    }
+
     private function copyMigration(): void
     {
         (require database_path('migrations/2026_09_19_060200_copy_posters_into_poster_slides.php'))->up();
@@ -38,6 +52,13 @@ class PosterSlidesTest extends TestCase
         $this->assertSame(0, PosterSlide::count());
     }
 
+    public function test_legacy_content_columns_are_gone_from_posters(): void
+    {
+        foreach (['subtitle', 'body', 'image_path', 'badge_text', 'cta_text', 'cta_url'] as $column) {
+            $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('posters', $column), $column);
+        }
+    }
+
     public function test_slide_image_is_optional(): void
     {
         $poster = Poster::create(['title' => 'Set', 'type' => Poster::TYPE_SNAPSHOT]);
@@ -48,7 +69,7 @@ class PosterSlidesTest extends TestCase
 
     public function test_copy_migration_turns_legacy_poster_into_one_slide_and_is_idempotent(): void
     {
-        $poster = Poster::create([
+        $poster = $this->legacyPoster([
             'title' => 'Islak Burger',
             'subtitle' => 'Bu hafta sonu',
             'body' => 'Sınırlı sayıda.',
@@ -74,7 +95,7 @@ class PosterSlidesTest extends TestCase
 
     public function test_copy_migration_handles_poster_without_image_or_text(): void
     {
-        $poster = Poster::create(['title' => 'Sade']);
+        $poster = $this->legacyPoster(['title' => 'Sade']);
 
         $this->copyMigration();
 
@@ -85,7 +106,7 @@ class PosterSlidesTest extends TestCase
 
     public function test_copy_migration_skips_posters_that_already_have_slides(): void
     {
-        $poster = Poster::create(['title' => 'Var']);
+        $poster = $this->legacyPoster(['title' => 'Var']);
         PosterSlide::create(['poster_id' => $poster->id, 'title' => 'Elle eklendi']);
 
         $this->copyMigration();

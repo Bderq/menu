@@ -19,12 +19,6 @@ class Poster extends Model
     protected $fillable = [
         'type',
         'title',
-        'subtitle',
-        'body',
-        'image_path',
-        'badge_text',
-        'cta_text',
-        'cta_url',
         'color_scheme',
         'priority',
         'is_active',

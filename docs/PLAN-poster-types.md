@@ -3,6 +3,7 @@
 > **Type:** WEB (Laravel 12 + React/Inertia + Filament v5)
 > **Amaç:** Tek tip (tam ekran karşılama popup'ı) olan poster sistemine iki yeni gösterim tipi
 > eklemek ve admin panelden tip seçilebilir hale getirmek.
+> **Durum (2026-09-19):** Commit #1–#7 + Poster Hunisi widget'ı tamamlandı ve canlıda. Eski sütunlar düşürüldü.
 > **Tasarım referansı:** Claude artifact "Poster Laboratuvarı" — Tip B (Zine Story) ve Tip F (Şipşak Yığın).
 
 ---
