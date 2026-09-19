@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import WelcomePopup from './WelcomePopup';
 import StoryPoster from './StoryPoster';
+import SnapshotStack from './SnapshotStack';
 
 const seenKey = (poster) => `poster_seen:${poster.id}:${poster.updated_at}`;
 
@@ -24,6 +25,7 @@ const markSeen = (poster) => {
 const RENDERERS = {
     welcome: WelcomePopup,
     story: StoryPoster,
+    snapshot: SnapshotStack,
 };
 
 export default function PosterHost({ poster, accent = '#ffb000', onOpenChange }) {
