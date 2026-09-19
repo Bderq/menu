@@ -7,6 +7,7 @@ use App\Filament\Widgets\CategoryEngagementTable;
 use App\Filament\Widgets\DietFilterStat;
 use App\Filament\Widgets\FoodDrinkByHourChart;
 use App\Filament\Widgets\MainTabClicksStat;
+use App\Filament\Widgets\PosterFunnelTable;
 use App\Filament\Widgets\ProductDwellTable;
 use App\Filament\Widgets\SessionDepthStat;
 use Filament\Pages\Dashboard;
@@ -37,6 +38,7 @@ class BehaviorDashboard extends Dashboard
             CategoryEngagementTable::class,
             FoodDrinkByHourChart::class,
             ProductDwellTable::class,
+            PosterFunnelTable::class,
         ];
     }
 }
