@@ -70,8 +70,19 @@ class PosterResourceTest extends TestCase
         $this->assertSame(0, Poster::count());
     }
 
-    public function test_story_needs_between_two_and_six_slides_without_images(): void
+    public function test_story_and_snapshot_accept_one_to_six_slides_without_images(): void
     {
+        Livewire::test(CreatePoster::class)
+            ->set('data.slides', [])
+            ->fillForm([
+                'title' => 'Slaytsız',
+                'type' => Poster::TYPE_STORY,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['slides']);
+
+        $this->assertSame(0, Poster::count());
+
         Livewire::test(CreatePoster::class)
             ->set('data.slides', $this->slides([$this->slide('A')]))
             ->fillForm([
@@ -79,7 +90,10 @@ class PosterResourceTest extends TestCase
                 'type' => Poster::TYPE_STORY,
             ])
             ->call('create')
-            ->assertHasFormErrors(['slides']);
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['A'], Poster::sole()->slides->pluck('title')->all());
+        Poster::query()->delete();
 
         Livewire::test(CreatePoster::class)
             ->set('data.slides', $this->slides(array_map(fn ($i) => $this->slide("S$i"), range(1, 7))))

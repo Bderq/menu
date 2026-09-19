@@ -67,7 +67,7 @@ class PosterResource extends Resource
                     ]),
 
                 Section::make('Slaytlar')
-                    ->description('Karşılama tipinde tek slayt, Story ve Şipşak tiplerinde 2–6 slayt. Fotoğraf hiçbir tipte zorunlu değil.')
+                    ->description('Karşılama tipinde tek slayt, Story ve Şipşak tiplerinde 1–6 slayt. Fotoğraf hiçbir tipte zorunlu değil.')
                     ->schema([
                         Repeater::make('slides')
                             ->relationship('slides')
@@ -76,7 +76,7 @@ class PosterResource extends Resource
                             ->collapsible()
                             ->defaultItems(1)
                             ->addActionLabel('Slayt ekle')
-                            ->minItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 2)
+                            ->minItems(1)
                             ->maxItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 6)
                             ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                             ->schema([

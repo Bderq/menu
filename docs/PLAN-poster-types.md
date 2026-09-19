@@ -25,8 +25,8 @@
 | type | Slayt sayısı | Görünüm | Kapatma |
 |---|---|---|---|
 | `welcome` | 1 (sabit) | Mevcut tam ekran popup (`WelcomePoster.jsx`) | ✕ + backdrop tıklaması |
-| `story` | 2–6 | Tam ekran, üstte kalın ilerleme çubukları, otomatik ilerler (3.4 sn), sağ/sol dokunuşla gezinme, geçiş ani kesme | Sağ üst ✕, son slaytta otomatik |
-| `snapshot` | 2–6 | Şipşak fotoğraf yığını: bantlı, hafif eğik, altta el yazısı `caption` + başlık/açıklama/buton; dokununca sağa fırlar; üstte nokta göstergesi (sayı yazmaz) | Fotoğrafın siyah karesinin sağ üst köşesinde ✕ |
+| `story` | 1–6 | Tam ekran, üstte kalın ilerleme çubukları, otomatik ilerler (3.4 sn), sağ/sol dokunuşla gezinme, geçiş ani kesme | Sağ üst ✕, son slaytta otomatik |
+| `snapshot` | 1–6 | Şipşak fotoğraf yığını: bantlı, hafif eğik, altta el yazısı `caption` + başlık/açıklama/buton; dokununca sağa fırlar; üstte nokta göstergesi (sayı yazmaz) | Fotoğrafın siyah karesinin sağ üst köşesinde ✕ |
 
 Fotoğrafsız görünüm:
 - `story`: arka plan `theme_color` tonlu desen (artifact'taki `s1..s3` gradient mantığı).
@@ -73,12 +73,12 @@ Model:
 - Form üstüne `Select::make('type')` (live). Tipe göre alan görünürlüğü:
   - `welcome`: tek slayt alanları düz form olarak (Repeater değil; `maxItems(1)`, `addable(false)`).
   - `story`/`snapshot`: `Repeater::make('slides')->relationship()->orderColumn('sort')`,
-    `minItems(2)`, `maxItems(6)`, `reorderable`, `collapsible`, `itemLabel` = slayt başlığı.
+    `minItems(1)`, `maxItems(6)`, `reorderable`, `collapsible`, `itemLabel` = slayt başlığı.
   - `caption` alanı yalnızca `snapshot`'ta görünür.
   - `image_path` `FileUpload`: **required değil**; 1200 px, webp. Dosya adı repeater'da çakışmasın
     diye `poster-{poster_id|time}-{uuid}.webp` (mevcut başlık-slug yöntemi burada çakışır).
 - Tablo: `type` rozeti + slayt sayısı kolonu; ilk slaytın görseli `ImageColumn`.
-- Doğrulama: `story`/`snapshot` için 2–6 slayt; `welcome` için tam 1.
+- Doğrulama: `story`/`snapshot` için 1–6 slayt; `welcome` için tam 1.
 
 ---
 
