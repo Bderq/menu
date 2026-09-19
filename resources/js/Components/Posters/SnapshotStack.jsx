@@ -28,7 +28,7 @@ export default function SnapshotStack({ poster, accent, onSlide, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[201] bg-pitch-black overflow-hidden"
+            className="fixed inset-0 z-[201] bg-black/60 backdrop-blur-sm overflow-hidden"
             style={{ '--store': accent }}
             role="dialog"
             aria-label={poster.title}
@@ -40,7 +40,7 @@ export default function SnapshotStack({ poster, accent, onSlide, onClose }) {
                 {slides.map((_, i) => (
                     <span
                         key={i}
-                        className={`w-2.5 h-2.5 rounded-full border border-black/30 ${i < current ? 'bg-pub-gold' : 'bg-white/25'}`}
+                        className={`w-2.5 h-2.5 rounded-full border border-black/30 ${i < current ? 'bg-pub-gold' : 'bg-white/70'}`}
                     />
                 ))}
             </div>
