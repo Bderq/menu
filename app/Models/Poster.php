@@ -4,12 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Poster extends Model
 {
     use HasFactory;
 
+    public const TYPE_WELCOME = 'welcome';
+    public const TYPE_STORY = 'story';
+    public const TYPE_SNAPSHOT = 'snapshot';
+
+    public const TYPES = [self::TYPE_WELCOME, self::TYPE_STORY, self::TYPE_SNAPSHOT];
+
     protected $fillable = [
+        'type',
         'title',
         'subtitle',
         'body',
@@ -29,6 +37,11 @@ class Poster extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
     ];
+
+    public function slides(): HasMany
+    {
+        return $this->hasMany(PosterSlide::class)->orderBy('sort');
+    }
 
     /**
      * Get the currently active poster with the highest priority.
