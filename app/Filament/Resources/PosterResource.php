@@ -8,6 +8,7 @@ use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -21,6 +22,7 @@ use Filament\Tables\Table;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -36,22 +38,23 @@ class PosterResource extends Resource
     {
         return $schema
             ->components([
-                Section::make('Temel İçerik')
+                Section::make('Poster')
                     ->schema([
                         TextInput::make('title')
-                            ->label('Ana Başlık')
+                            ->label('Poster Adı')
+                            ->helperText('Sadece yönetim panelinde görünür.')
                             ->required()
                             ->maxLength(80),
-                        TextInput::make('subtitle')
-                            ->label('Alt Başlık')
-                            ->maxLength(255),
-                        TextInput::make('badge_text')
-                            ->label('Rozet Metni')
-                            ->placeholder('Örn: BUGÜNÜN ÖZEL MENÜSÜ')
-                            ->maxLength(255),
-                        Textarea::make('body')
-                            ->label('Kısa Açıklama')
-                            ->maxLength(65535),
+                        Select::make('type')
+                            ->label('Gösterim Tipi')
+                            ->options([
+                                Poster::TYPE_WELCOME => 'Karşılama (tek tam ekran popup)',
+                                Poster::TYPE_STORY => 'Story (tam ekran, otomatik ilerleyen slaytlar)',
+                                Poster::TYPE_SNAPSHOT => 'Şipşak yığın (fotoğraf gibi kartlar)',
+                            ])
+                            ->default(Poster::TYPE_WELCOME)
+                            ->required()
+                            ->live(),
                         Select::make('color_scheme')
                             ->label('Tema Rengi')
                             ->options([
@@ -59,32 +62,60 @@ class PosterResource extends Resource
                                 'light' => 'Açık (Koyu renk yazı)',
                             ])
                             ->default('dark')
-                            ->required(),
-                    ]),
-                
-                Section::make('Görsel')
-                    ->schema([
-                        FileUpload::make('image_path')
-                            ->label('Kapak / Arka Plan Görseli')
-                            ->disk('public')
-                            ->directory('posters')
-                            ->image()
-                            ->imageResizeMode('cover')
-                            ->imageResizeTargetWidth(1200)
-                            ->getUploadedFileNameForStorageUsing(function ($file, $get) {
-                                $name = $get('title') ? Str::slug($get('title')) : 'poster-' . time();
-                                return $name . '.webp';
-                            }),
+                            ->required()
+                            ->visible(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME),
                     ]),
 
-                Section::make('Aksiyon (Opsiyonel)')
+                Section::make('Slaytlar')
+                    ->description('Karşılama tipinde tek slayt, Story ve Şipşak tiplerinde 2–6 slayt. Fotoğraf hiçbir tipte zorunlu değil.')
                     ->schema([
-                        TextInput::make('cta_text')
-                            ->label('Buton Etiketi')
-                            ->placeholder('Örn: Menüye Git'),
-                        TextInput::make('cta_url')
-                            ->label('Buton Linki')
-                            ->placeholder('Örn: #menu'),
+                        Repeater::make('slides')
+                            ->relationship('slides')
+                            ->orderColumn('sort')
+                            ->reorderable()
+                            ->collapsible()
+                            ->defaultItems(1)
+                            ->addActionLabel('Slayt ekle')
+                            ->minItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 2)
+                            ->maxItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 6)
+                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                            ->schema([
+                                TextInput::make('title')
+                                    ->label('Ana Başlık')
+                                    ->required()
+                                    ->maxLength(80),
+                                TextInput::make('badge_text')
+                                    ->label('Rozet Metni')
+                                    ->placeholder('Örn: BUGÜNÜN ÖZEL MENÜSÜ')
+                                    ->maxLength(255),
+                                Textarea::make('body')
+                                    ->label('Kısa Açıklama')
+                                    ->maxLength(65535),
+                                TextInput::make('caption')
+                                    ->label('El Yazısı Not')
+                                    ->helperText('Fotoğrafın altındaki not, örn: "cuma gecesi ~"')
+                                    ->maxLength(60)
+                                    ->visible(fn (Get $get) => $get('../../type') === Poster::TYPE_SNAPSHOT),
+                                FileUpload::make('image_path')
+                                    ->label('Fotoğraf (opsiyonel)')
+                                    ->disk('public')
+                                    ->directory('posters')
+                                    ->image()
+                                    ->maxSize(10240)
+                                    ->saveUploadedFileUsing(function ($file) {
+                                        return \App\Support\ImageOptimizer::store($file, 'posters', 'poster-' . Str::uuid(), targetWidth: 1200);
+                                    })
+                                    ->helperText('Orijinal saklanır, otomatik 1200px WebP\'ye optimize edilir.'),
+                                Grid::make(2)
+                                    ->schema([
+                                        TextInput::make('cta_text')
+                                            ->label('Buton Etiketi')
+                                            ->placeholder('Örn: Menüye Git'),
+                                        TextInput::make('cta_url')
+                                            ->label('Buton Linki')
+                                            ->placeholder('Örn: #menu'),
+                                    ]),
+                            ]),
                     ]),
 
                 Section::make('Yayın Ayarları')
@@ -118,18 +149,29 @@ class PosterResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('image_path')
+                ImageColumn::make('cover')
                     ->label('Görsel')
-                    ->square(),
+                    ->disk('public')
+                    ->square()
+                    ->state(fn (Poster $record) => $record->slides->first(fn ($slide) => filled($slide->image_path))?->image_path),
                 TextColumn::make('title')
-                    ->label('Başlık')
+                    ->label('Poster')
                     ->searchable()
-                    ->description(fn (Poster $record): string => $record->subtitle ?? ''),
-                TextColumn::make('badge_text')
-                    ->label('Rozet')
+                    ->description(fn (Poster $record): string => (string) $record->slides->first()?->title),
+                TextColumn::make('type')
+                    ->label('Tip')
                     ->badge()
-                    ->color('info')
-                    ->searchable(),
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        Poster::TYPE_STORY => 'Story',
+                        Poster::TYPE_SNAPSHOT => 'Şipşak yığın',
+                        default => 'Karşılama',
+                    })
+                    ->color('info'),
+                TextColumn::make('slides_count')
+                    ->label('Slayt')
+                    ->counts('slides')
+                    ->badge()
+                    ->color('gray'),
                 TextColumn::make('priority')
                     ->label('Öncelik')
                     ->sortable()
