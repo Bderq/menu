@@ -160,4 +160,28 @@ class PosterSlidesTest extends TestCase
                 ->where('activePoster.slides.0.title', 'Bir')
                 ->where('activePoster.slides.0.image_path', null));
     }
+
+    public function test_frequency_defaults_to_always_and_is_sent_to_the_menu_page(): void
+    {
+        \App\Models\Store::create(['name' => 'G', 'slug' => 'gorukle', 'theme_color' => '#ffb000']);
+        $poster = Poster::create(['title' => 'Varsayılan']);
+        $poster->slides()->create(['title' => 'A']);
+
+        $this->assertSame(Poster::FREQUENCY_ALWAYS, $poster->fresh()->frequency);
+
+        $this->get('/gorukle')
+            ->assertInertia(fn ($page) => $page->where('activePoster.frequency', 'always'));
+    }
+
+    public function test_editing_only_a_slide_bumps_the_poster_updated_at(): void
+    {
+        $poster = Poster::create(['title' => 'Set']);
+        $slide = $poster->slides()->create(['title' => 'A']);
+        $before = $poster->fresh()->updated_at;
+
+        $this->travel(5)->minutes();
+        $slide->update(['title' => 'B']);
+
+        $this->assertTrue($poster->fresh()->updated_at->greaterThan($before));
+    }
 }

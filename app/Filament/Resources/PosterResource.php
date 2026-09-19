@@ -55,6 +55,18 @@ class PosterResource extends Resource
                             ->default(Poster::TYPE_WELCOME)
                             ->required()
                             ->live(),
+                        Select::make('frequency')
+                            ->label('Gösterim Sıklığı')
+                            ->options([
+                                Poster::FREQUENCY_ALWAYS => 'Her girişte (varsayılan)',
+                                Poster::FREQUENCY_HOURLY => 'Saatte 1',
+                                Poster::FREQUENCY_DAILY => 'Günde 1',
+                                Poster::FREQUENCY_WEEKLY => 'Haftada 1',
+                                Poster::FREQUENCY_MONTHLY => 'Ayda 1',
+                            ])
+                            ->default(Poster::FREQUENCY_ALWAYS)
+                            ->required()
+                            ->helperText('Aynı cihazda poster en son gösterildiğinden bu yana geçen süreye göre. Poster düzenlenirse herkese yeniden gösterilir.'),
                         Select::make('color_scheme')
                             ->label('Tema Rengi')
                             ->options([
@@ -167,6 +179,16 @@ class PosterResource extends Resource
                         default => 'Karşılama',
                     })
                     ->color('info'),
+                TextColumn::make('frequency')
+                    ->label('Sıklık')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        Poster::FREQUENCY_HOURLY => 'Saatte 1',
+                        Poster::FREQUENCY_DAILY => 'Günde 1',
+                        Poster::FREQUENCY_WEEKLY => 'Haftada 1',
+                        Poster::FREQUENCY_MONTHLY => 'Ayda 1',
+                        default => 'Her girişte',
+                    })
+                    ->color('gray'),
                 TextColumn::make('slides_count')
                     ->label('Slayt')
                     ->counts('slides')

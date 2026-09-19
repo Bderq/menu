@@ -16,8 +16,23 @@ class Poster extends Model
 
     public const TYPES = [self::TYPE_WELCOME, self::TYPE_STORY, self::TYPE_SNAPSHOT];
 
+    public const FREQUENCY_ALWAYS = 'always';
+    public const FREQUENCY_HOURLY = 'hourly';
+    public const FREQUENCY_DAILY = 'daily';
+    public const FREQUENCY_WEEKLY = 'weekly';
+    public const FREQUENCY_MONTHLY = 'monthly';
+
+    public const FREQUENCIES = [
+        self::FREQUENCY_ALWAYS,
+        self::FREQUENCY_HOURLY,
+        self::FREQUENCY_DAILY,
+        self::FREQUENCY_WEEKLY,
+        self::FREQUENCY_MONTHLY,
+    ];
+
     protected $fillable = [
         'type',
+        'frequency',
         'title',
         'color_scheme',
         'priority',

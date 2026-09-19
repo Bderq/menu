@@ -4,21 +4,40 @@ import WelcomePopup from './WelcomePopup';
 import StoryPoster from './StoryPoster';
 import SnapshotStack from './SnapshotStack';
 
-const seenKey = (poster) => `poster_seen:${poster.id}:${poster.updated_at}`;
+const HOUR = 60 * 60 * 1000;
+// Rolling windows since the poster was last shown on this device. 'always' (and
+// anything unknown) has no window: the poster shows on every entry.
+const WINDOWS = {
+    hourly: HOUR,
+    daily: 24 * HOUR,
+    weekly: 7 * 24 * HOUR,
+    monthly: 30 * 24 * HOUR,
+};
 
-const wasSeen = (poster) => {
+const shownKey = (poster) => `poster_shown:${poster.id}`;
+
+const shouldShow = (poster) => {
+    const windowMs = WINDOWS[poster.frequency];
+    if (!windowMs) return true;
+
     try {
-        return localStorage.getItem(seenKey(poster)) !== null;
+        const last = JSON.parse(localStorage.getItem(shownKey(poster)));
+        if (!last) return true;
+        // Edited since it was last shown → show again regardless of the window.
+        if (last.v !== poster.updated_at) return true;
+        return Date.now() - last.t >= windowMs;
     } catch {
-        return false;
+        return true;
     }
 };
 
-const markSeen = (poster) => {
+const markShown = (poster) => {
+    if (!WINDOWS[poster.frequency]) return;
+
     try {
-        localStorage.setItem(seenKey(poster), '1');
+        localStorage.setItem(shownKey(poster), JSON.stringify({ t: Date.now(), v: poster.updated_at }));
     } catch {
-        // storage blocked (private mode) — poster may show again next visit
+        // storage blocked (private mode) — poster shows on every entry
     }
 };
 
@@ -33,13 +52,16 @@ export default function PosterHost({ poster, accent = '#ffb000', onOpenChange, t
     const slideRef = useRef(0);
     const closedRef = useRef(false);
     const viewedRef = useRef(false);
+    const openedRef = useRef(false);
 
     useEffect(() => {
-        if (!poster?.slides?.length || wasSeen(poster)) return;
+        // Once per page load: with frequency 'always' a re-render must not reopen a closed poster.
+        if (openedRef.current || !poster?.slides?.length || !shouldShow(poster)) return;
 
         // Show after a slight delay to allow the page to render fully
         const timer = setTimeout(() => {
-            markSeen(poster);
+            openedRef.current = true;
+            markShown(poster);
             setIsOpen(true);
         }, 500);
 

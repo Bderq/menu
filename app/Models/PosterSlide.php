@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PosterSlide extends Model
 {
+    // Editing only a slide must still bump the poster's updated_at, which the
+    // frontend uses to tell that the content changed since it was last shown.
+    protected $touches = ['poster'];
+
     protected $fillable = [
         'poster_id',
         'sort',

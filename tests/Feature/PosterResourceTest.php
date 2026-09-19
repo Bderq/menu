@@ -149,4 +149,27 @@ class PosterResourceTest extends TestCase
 
         $this->assertSame(2, (int) $component->instance()->getTableRecords()->first()->slides_count);
     }
+
+    public function test_frequency_is_selectable_and_defaults_to_always(): void
+    {
+        Livewire::test(CreatePoster::class)
+            ->assertFormSet(['frequency' => Poster::FREQUENCY_ALWAYS])
+            ->set('data.slides', $this->slides([$this->slide('A')]))
+            ->fillForm(['title' => 'Haftalık', 'type' => Poster::TYPE_WELCOME, 'frequency' => Poster::FREQUENCY_WEEKLY])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(Poster::FREQUENCY_WEEKLY, Poster::sole()->frequency);
+    }
+
+    public function test_unknown_frequency_is_rejected(): void
+    {
+        Livewire::test(CreatePoster::class)
+            ->set('data.slides', $this->slides([$this->slide('A')]))
+            ->fillForm(['title' => 'Bozuk', 'type' => Poster::TYPE_WELCOME, 'frequency' => 'yearly'])
+            ->call('create')
+            ->assertHasFormErrors(['frequency']);
+
+        $this->assertSame(0, Poster::count());
+    }
 }
