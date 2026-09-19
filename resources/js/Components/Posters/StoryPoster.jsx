@@ -5,15 +5,19 @@ import { placeholderBackground, imageUrl, usePrefersReducedMotion, isInertLink }
 
 const SLIDE_MS = 3400;
 
-export default function StoryPoster({ poster, accent, onClose }) {
+export default function StoryPoster({ poster, accent, onSlide, onClose }) {
     const slides = poster.slides;
     const [index, setIndex] = useState(0);
     const reduced = usePrefersReducedMotion();
     const slide = slides[index];
     const isLast = index === slides.length - 1;
 
-    const next = () => (isLast ? onClose() : setIndex((i) => i + 1));
+    const next = () => (isLast ? onClose('end') : setIndex((i) => i + 1));
     const prev = () => setIndex((i) => Math.max(0, i - 1));
+
+    useEffect(() => {
+        onSlide?.(index);
+    }, [index]);
 
     useEffect(() => {
         if (reduced) return;
@@ -66,7 +70,7 @@ export default function StoryPoster({ poster, accent, onClose }) {
             </div>
 
             <button
-                onClick={onClose}
+                onClick={() => onClose('x')}
                 aria-label="Kapat"
                 className="absolute top-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] right-3 z-30 w-9 h-9 flex items-center justify-center bg-white text-pitch-black border-2 border-pitch-black shadow-[3px_3px_0_0_#000] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all"
             >
@@ -87,10 +91,8 @@ export default function StoryPoster({ poster, accent, onClose }) {
                     <a
                         href={slide.cta_url || '#'}
                         onClick={(e) => {
-                            if (isInertLink(slide.cta_url)) {
-                                e.preventDefault();
-                                onClose();
-                            }
+                            if (isInertLink(slide.cta_url)) e.preventDefault();
+                            onClose('cta');
                         }}
                         className="pointer-events-auto relative z-30 inline-flex items-center gap-3 p-4 bg-pub-gold text-pitch-black border-2 border-pitch-black font-bold uppercase tracking-tight shadow-[4px_4px_0_0_#000] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all"
                     >

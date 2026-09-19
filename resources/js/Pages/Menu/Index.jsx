@@ -939,7 +939,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 onMusicStatusChange={setHasMusicPlaying}
             />
 
-            <PosterHost poster={activePoster} accent={store?.theme_color || undefined} onOpenChange={setIsPosterOpen} />
+            <PosterHost poster={activePoster} accent={store?.theme_color || undefined} onOpenChange={setIsPosterOpen} trackEvent={trackEvent} trackEventBeacon={trackEventBeacon} />
             <PollPopup storeSlug={store?.slug} visitorId={visitorId} suppressed={isPosterOpen} />
             <GoogleReviewPopup 
                 suppressed={isPosterOpen}

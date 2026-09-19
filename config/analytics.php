@@ -31,11 +31,13 @@ return [
         'Product' => \App\Models\Product::class,
         'Category' => \App\Models\Category::class,
         'Campaign' => \App\Models\Campaign::class,
+        'Poster' => \App\Models\Poster::class,
     ],
 
     'interaction_types' => [
         'view', 'click', 'heartbeat',
         'product_view', 'filter', 'drawer_open', 'campaign_impression', 'tab',
+        'poster_view', 'poster_slide', 'poster_close',
     ],
 
     /*
@@ -51,6 +53,9 @@ return [
         'filter' => ['vegan', 'vegetarian', 'glutenFree'],
         'drawer_open' => ['tab', 'source'],
         'tab' => ['tab'],
+        'poster_view' => ['type', 'slides'],
+        'poster_slide' => ['index'],
+        'poster_close' => ['at', 'via'],
     ],
 
     // Seconds of inactivity after which a new visit (session) is opened.

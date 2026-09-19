@@ -5,7 +5,7 @@ import { placeholderBackground, imageUrl, usePrefersReducedMotion, isInertLink }
 
 const FLING_MS = 380;
 
-export default function SnapshotStack({ poster, accent, onClose }) {
+export default function SnapshotStack({ poster, accent, onSlide, onClose }) {
     const slides = poster.slides;
     const [current, setCurrent] = useState(0);
     const reduced = usePrefersReducedMotion();
@@ -13,8 +13,12 @@ export default function SnapshotStack({ poster, accent, onClose }) {
     const advance = () => setCurrent((c) => Math.min(c + 1, slides.length));
 
     useEffect(() => {
+        if (current < slides.length) onSlide?.(current);
+    }, [current]);
+
+    useEffect(() => {
         if (current < slides.length) return;
-        const timer = setTimeout(onClose, reduced ? 0 : FLING_MS);
+        const timer = setTimeout(() => onClose('end'), reduced ? 0 : FLING_MS);
         return () => clearTimeout(timer);
     }, [current]);
 
@@ -81,7 +85,7 @@ export default function SnapshotStack({ poster, accent, onClose }) {
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                onClose();
+                                                onClose('x');
                                             }}
                                             aria-label="Kapat"
                                             className="absolute top-1.5 right-1.5 z-20 w-7 h-7 flex items-center justify-center bg-off-white text-pitch-black border-2 border-pitch-black shadow-[2px_2px_0_0_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
@@ -109,10 +113,8 @@ export default function SnapshotStack({ poster, accent, onClose }) {
                                             href={slide.cta_url || '#'}
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                if (isInertLink(slide.cta_url)) {
-                                                    e.preventDefault();
-                                                    onClose();
-                                                }
+                                                if (isInertLink(slide.cta_url)) e.preventDefault();
+                                                onClose('cta');
                                             }}
                                             className="self-start mt-3 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider border-b-2 border-pub-gold pb-0.5"
                                         >

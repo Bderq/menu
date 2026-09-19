@@ -25,13 +25,22 @@ class TrackingController extends Controller
             'id' => ['nullable', 'required_with:model', 'integer', 'min:1'],
             'duration' => ['nullable', 'integer', 'min:0', 'max:'.config('analytics.max_hit_duration', 60)],
             'meta' => ['nullable', 'array'],
+            // Poster meta values are constrained (not just whitelisted by key) so
+            // the column never holds free text.
+            'meta.type' => ['nullable', Rule::in(\App\Models\Poster::TYPES)],
+            'meta.slides' => ['nullable', 'integer', 'min:1', 'max:6'],
+            'meta.index' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'meta.at' => ['nullable', 'integer', 'min:0', 'max:5'],
+            'meta.via' => ['nullable', Rule::in(['x', 'end', 'cta'])],
         ]);
 
         // Only keys whitelisted for this type survive; anything else (and any
         // meta on a type with no whitelist) is dropped rather than stored.
         $allowedMetaKeys = config('analytics.interaction_meta.'.$data['type'], []);
-        $meta = ! empty($data['meta']) && $allowedMetaKeys
-            ? (array_intersect_key($data['meta'], array_flip($allowedMetaKeys)) ?: null)
+        // Read from the raw input: validate() returns only keys that have a rule.
+        $rawMeta = (array) $request->input('meta', []);
+        $meta = ! empty($rawMeta) && $allowedMetaKeys
+            ? (array_intersect_key($rawMeta, array_flip($allowedMetaKeys)) ?: null)
             : null;
 
         \App\Models\Interaction::create([

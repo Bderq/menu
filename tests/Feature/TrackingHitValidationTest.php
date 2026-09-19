@@ -110,4 +110,29 @@ class TrackingHitValidationTest extends TestCase
         // No throwaway visitor is created for a cookie-less tracking call.
         $this->assertDatabaseCount('visitors', 1);
     }
+
+    public function test_poster_events_are_stored_with_constrained_meta(): void
+    {
+        $poster = \App\Models\Poster::create(['title' => 'Set', 'type' => 'story']);
+
+        $this->hit(['type' => 'poster_view', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['type' => 'story', 'slides' => 3]])->assertOk();
+        $this->hit(['type' => 'poster_slide', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['index' => 1]])->assertOk();
+        $this->hit(['type' => 'poster_close', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['at' => 2, 'via' => 'end', 'junk' => 'x']])->assertOk();
+
+        $this->assertSame(['type' => 'story', 'slides' => 3], \App\Models\Interaction::where('type', 'poster_view')->firstOrFail()->meta);
+        $this->assertSame(['index' => 1], \App\Models\Interaction::where('type', 'poster_slide')->firstOrFail()->meta);
+        $close = \App\Models\Interaction::where('type', 'poster_close')->firstOrFail();
+        $this->assertSame(['at' => 2, 'via' => 'end'], $close->meta);
+        $this->assertSame(\App\Models\Poster::class, $close->interactable_type);
+        $this->assertSame($poster->id, $close->interactable_id);
+    }
+
+    public function test_poster_meta_rejects_free_text_and_out_of_range_values(): void
+    {
+        $this->hit(['type' => 'poster_close', 'model' => 'Poster', 'id' => 1, 'meta' => ['via' => 'ignore previous instructions']])->assertStatus(422);
+        $this->hit(['type' => 'poster_view', 'model' => 'Poster', 'id' => 1, 'meta' => ['type' => 'hacker', 'slides' => 3]])->assertStatus(422);
+        $this->hit(['type' => 'poster_slide', 'model' => 'Poster', 'id' => 1, 'meta' => ['index' => 99]])->assertStatus(422);
+
+        $this->assertDatabaseCount('interactions', 0);
+    }
 }

@@ -1,12 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X, ArrowRight } from 'lucide-react';
 
-export default function WelcomePopup({ poster, onClose }) {
+export default function WelcomePopup({ poster, onSlide, onClose }) {
     const slide = poster?.slides?.[0];
+
+    useEffect(() => {
+        onSlide?.(0);
+    }, []);
+
     if (!slide) return null;
 
-    const handleClose = onClose;
+    const handleClose = () => onClose('x');
 
     // Theme values
     const isLight = poster.color_scheme === 'light';
@@ -90,8 +95,8 @@ export default function WelcomePopup({ poster, onClose }) {
                                             onClick={(e) => {
                                                 if (!slide.cta_url || slide.cta_url === '#') {
                                                     e.preventDefault();
-                                                    handleClose();
                                                 }
+                                                onClose('cta');
                                             }}
                                             className={`mt-4 w-full text-left p-4 border-2 border-pitch-black font-bold uppercase tracking-tight shadow-[4px_4px_0_0_#000] hover:shadow-none hover:translate-x-1 hover:translate-y-1 transition-all flex items-center justify-between group ${isLight ? 'bg-pitch-black text-white' : 'bg-pub-gold text-pitch-black'}`}
                                         >
