@@ -9,6 +9,7 @@ export default function GoogleReviewPopup({
     googleReviewUrl, 
     googleReviewQuestion, 
     isTestMode = false,
+    suppressed = false,
     onOpenSesVer 
 }) {
     const [isVisible, setIsVisible] = useState(false);
@@ -128,7 +129,7 @@ export default function GoogleReviewPopup({
         window.open(googleReviewUrl, '_blank');
     };
 
-    if (!isVisible) return null;
+    if (!isVisible || suppressed) return null;
 
     return (
         <AnimatePresence>

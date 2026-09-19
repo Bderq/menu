@@ -9,7 +9,7 @@ import NowPlayingPeek from '@/Components/NowPlayingPeek';
 import DefaultCampaignCard from '@/Components/Campaigns/DefaultCampaignCard';
 import PollPopup from '@/Components/Polls/PollPopup';
 import GoogleReviewPopup from '@/Components/GoogleReviewPopup';
-import WelcomePoster from '@/Components/WelcomePoster';
+import PosterHost from '@/Components/Posters/PosterHost';
 
 const Icon = ({ name, ...props }) => {
     const LucideIcon = LucideIcons[name] || LucideIcons.HelpCircle;
@@ -43,6 +43,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
     const [drawerTab, setDrawerTab] = useState('filters');
     const [selectedCampaign, setSelectedCampaign] = useState(null);
     const [hasMusicPlaying, setHasMusicPlaying] = useState(false);
+    const [isPosterOpen, setIsPosterOpen] = useState(false);
     const [reviewInteractionId, setReviewInteractionId] = useState(null);
 
     // Analytics Tracking
@@ -938,9 +939,10 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 onMusicStatusChange={setHasMusicPlaying}
             />
 
-            <WelcomePoster poster={activePoster} />
-            <PollPopup storeSlug={store?.slug} visitorId={visitorId} />
+            <PosterHost poster={activePoster} onOpenChange={setIsPosterOpen} />
+            <PollPopup storeSlug={store?.slug} visitorId={visitorId} suppressed={isPosterOpen} />
             <GoogleReviewPopup 
+                suppressed={isPosterOpen}
                 storeSlug={store?.slug}
                 visitCount={visitCount}
                 visitDaysCount={visitDaysCount}

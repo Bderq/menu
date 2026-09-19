@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, X, BarChart2 } from 'lucide-react';
 import PollResults from './PollResults';
 
-export default function PollPopup({ storeSlug, visitorId }) {
+export default function PollPopup({ storeSlug, visitorId, suppressed = false }) {
     const [poll, setPoll] = useState(null);
     const [isVisible, setIsVisible] = useState(false);
     const [results, setResults] = useState(null);
@@ -67,7 +67,7 @@ export default function PollPopup({ storeSlug, visitorId }) {
 
     return (
         <AnimatePresence>
-            {isVisible && (
+            {isVisible && !suppressed && (
                 <motion.div
                     initial={{ y: 100, opacity: 0, scale: 0.9 }}
                     animate={{ y: 0, opacity: 1, scale: 1 }}

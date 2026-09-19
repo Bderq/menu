@@ -92,4 +92,51 @@ class PosterSlidesTest extends TestCase
 
         $this->assertSame(1, DB::table('poster_slides')->where('poster_id', $poster->id)->count());
     }
+
+    public function test_get_active_skips_posters_without_slides_and_eager_loads_slides(): void
+    {
+        $empty = Poster::create(['title' => 'Boş', 'priority' => 10]);
+        $withSlides = Poster::create(['title' => 'Dolu', 'priority' => 1, 'type' => Poster::TYPE_STORY]);
+        $withSlides->slides()->createMany([['title' => 'A', 'sort' => 1], ['title' => 'B', 'sort' => 0]]);
+
+        $active = Poster::getActive();
+
+        $this->assertSame($withSlides->id, $active->id);
+        $this->assertTrue($active->relationLoaded('slides'));
+        $this->assertSame(['B', 'A'], $active->slides->pluck('title')->all());
+        $this->assertNotSame($empty->id, $active->id);
+    }
+
+    public function test_get_active_still_respects_priority_dates_and_flag(): void
+    {
+        $low = Poster::create(['title' => 'Düşük', 'priority' => 1]);
+        $high = Poster::create(['title' => 'Yüksek', 'priority' => 5]);
+        $future = Poster::create(['title' => 'Gelecek', 'priority' => 9, 'starts_at' => now()->addDay()]);
+        $expired = Poster::create(['title' => 'Bitti', 'priority' => 9, 'ends_at' => now()->subDay()]);
+        $inactive = Poster::create(['title' => 'Pasif', 'priority' => 9, 'is_active' => false]);
+        foreach ([$low, $high, $future, $expired, $inactive] as $p) {
+            $p->slides()->create(['title' => $p->title]);
+        }
+
+        $this->assertSame($high->id, Poster::getActive()->id);
+    }
+
+    public function test_menu_page_passes_active_poster_with_slides_to_inertia(): void
+    {
+        \App\Models\Store::create(['name' => 'G', 'slug' => 'gorukle', 'theme_color' => '#ffb000']);
+        $poster = Poster::create(['title' => 'Set', 'type' => Poster::TYPE_SNAPSHOT]);
+        $poster->slides()->createMany([
+            ['title' => 'Bir', 'caption' => 'not', 'sort' => 0],
+            ['title' => 'İki', 'sort' => 1],
+        ]);
+
+        $this->get('/gorukle')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Menu/Index')
+                ->where('activePoster.type', 'snapshot')
+                ->has('activePoster.slides', 2)
+                ->where('activePoster.slides.0.title', 'Bir')
+                ->where('activePoster.slides.0.image_path', null));
+    }
 }
