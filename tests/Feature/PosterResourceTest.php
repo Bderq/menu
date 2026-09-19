@@ -8,6 +8,7 @@ use App\Models\Poster;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -171,5 +172,36 @@ class PosterResourceTest extends TestCase
             ->assertHasFormErrors(['frequency']);
 
         $this->assertSame(0, Poster::count());
+    }
+
+    public function test_photo_poster_requires_an_image_and_needs_no_text(): void
+    {
+        Livewire::test(CreatePoster::class)
+            ->set('data.slides', $this->slides([[]]))
+            ->fillForm(['title' => 'Sadece foto', 'type' => Poster::TYPE_PHOTO])
+            ->call('create')
+            ->assertHasFormErrors();
+
+        $this->assertSame(0, Poster::count());
+
+        Storage::fake('public');
+        Storage::disk('public')->put('posters/a.webp', 'x');
+        Storage::disk('public')->put('posters/b.webp', 'x');
+
+        Livewire::test(CreatePoster::class)
+            ->set('data.slides', $this->slides([
+                ['image_path' => ['f-a' => 'posters/a.webp']],
+                ['image_path' => ['f-b' => 'posters/b.webp']],
+            ]))
+            ->fillForm(['title' => 'Sadece foto', 'type' => Poster::TYPE_PHOTO])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $slides = Poster::sole()->slides;
+        $this->assertSame(Poster::TYPE_PHOTO, Poster::sole()->type);
+        $this->assertCount(2, $slides);
+        $this->assertSame(['Sadece foto', 'Sadece foto'], $slides->pluck('title')->all());
+        $this->assertNull($slides->first()->body);
+        $this->assertNull($slides->first()->cta_text);
     }
 }

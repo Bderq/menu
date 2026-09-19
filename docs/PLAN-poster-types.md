@@ -27,6 +27,7 @@
 | `welcome` | 1 (sabit) | Mevcut tam ekran popup (`WelcomePoster.jsx`) | ✕ + backdrop tıklaması |
 | `story` | 1–6 | Tam ekran, üstte kalın ilerleme çubukları, otomatik ilerler (3.4 sn), sağ/sol dokunuşla gezinme, geçiş ani kesme | Sağ üst ✕, son slaytta otomatik |
 | `snapshot` | 1–6 | Şipşak fotoğraf yığını: bantlı, hafif eğik, altta el yazısı `caption` + başlık/açıklama/buton; dokununca sağa fırlar; üstte nokta göstergesi (sayı yazmaz) | Fotoğrafın siyah karesinin sağ üst köşesinde ✕ |
+| `photo` | 1–6 | Yalnızca fotoğraf, metin/buton yok: sert kenarlıklı çerçeve, arkada loş menü, dokununca sıradaki, sağ üstte ✕. Fotoğraf **zorunlu** (tek tip). | Sağ üst ✕, backdrop, son fotoğrafta otomatik |
 
 Fotoğrafsız görünüm:
 - `story`: arka plan `theme_color` tonlu desen (artifact'taki `s1..s3` gradient mantığı).

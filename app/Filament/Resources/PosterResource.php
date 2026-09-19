@@ -51,6 +51,7 @@ class PosterResource extends Resource
                                 Poster::TYPE_WELCOME => 'Karşılama (tek tam ekran popup)',
                                 Poster::TYPE_STORY => 'Story (tam ekran, otomatik ilerleyen slaytlar)',
                                 Poster::TYPE_SNAPSHOT => 'Şipşak yığın (fotoğraf gibi kartlar)',
+                                Poster::TYPE_PHOTO => 'Fotoğraf (sadece görsel, metinsiz)',
                             ])
                             ->default(Poster::TYPE_WELCOME)
                             ->required()
@@ -79,7 +80,7 @@ class PosterResource extends Resource
                     ]),
 
                 Section::make('Slaytlar')
-                    ->description('Karşılama tipinde tek slayt, Story ve Şipşak tiplerinde 1–6 slayt. Fotoğraf hiçbir tipte zorunlu değil.')
+                    ->description('Karşılama tipinde tek slayt, diğer tiplerde 1–6 slayt. Fotoğraf Karşılama, Story ve Şipşak tiplerinde zorunlu değil; Fotoğraf tipinde zorunlu, metin alanları yok.')
                     ->schema([
                         Repeater::make('slides')
                             ->relationship('slides')
@@ -90,26 +91,34 @@ class PosterResource extends Resource
                             ->addActionLabel('Slayt ekle')
                             ->minItems(1)
                             ->maxItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 6)
-                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? 'Fotoğraf')
                             ->schema([
+                                // Photo-only slides have no text, but the column is NOT NULL: fall back
+                                // to the poster's admin name (also used as the image's alt text).
                                 TextInput::make('title')
                                     ->label('Ana Başlık')
-                                    ->required()
+                                    ->required(fn (Get $get) => $get('../../type') !== Poster::TYPE_PHOTO)
+                                    ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO)
+                                    ->dehydratedWhenHidden()
+                                    ->dehydrateStateUsing(fn ($state, Get $get) => filled($state) ? $state : ($get('../../title') ?: 'Fotoğraf'))
                                     ->maxLength(80),
                                 TextInput::make('badge_text')
                                     ->label('Rozet Metni')
                                     ->placeholder('Örn: BUGÜNÜN ÖZEL MENÜSÜ')
-                                    ->maxLength(255),
+                                    ->maxLength(255)
+                                    ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO),
                                 Textarea::make('body')
                                     ->label('Kısa Açıklama')
-                                    ->maxLength(65535),
+                                    ->maxLength(65535)
+                                    ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO),
                                 TextInput::make('caption')
                                     ->label('El Yazısı Not')
                                     ->helperText('Fotoğrafın altındaki not, örn: "cuma gecesi ~"')
                                     ->maxLength(60)
                                     ->visible(fn (Get $get) => $get('../../type') === Poster::TYPE_SNAPSHOT),
                                 FileUpload::make('image_path')
-                                    ->label('Fotoğraf (opsiyonel)')
+                                    ->label(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO ? 'Fotoğraf' : 'Fotoğraf (opsiyonel)')
+                                    ->required(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO)
                                     ->disk('public')
                                     ->directory('posters')
                                     ->image()
@@ -119,6 +128,7 @@ class PosterResource extends Resource
                                     })
                                     ->helperText('Orijinal saklanır, otomatik 1200px WebP\'ye optimize edilir.'),
                                 Grid::make(2)
+                                    ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO)
                                     ->schema([
                                         TextInput::make('cta_text')
                                             ->label('Buton Etiketi')
@@ -176,6 +186,7 @@ class PosterResource extends Resource
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         Poster::TYPE_STORY => 'Story',
                         Poster::TYPE_SNAPSHOT => 'Şipşak yığın',
+                        Poster::TYPE_PHOTO => 'Fotoğraf',
                         default => 'Karşılama',
                     })
                     ->color('info'),

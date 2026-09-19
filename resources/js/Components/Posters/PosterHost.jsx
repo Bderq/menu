@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import WelcomePopup from './WelcomePopup';
 import StoryPoster from './StoryPoster';
 import SnapshotStack from './SnapshotStack';
+import PhotoPoster from './PhotoPoster';
 
 const HOUR = 60 * 60 * 1000;
 // Rolling windows since the poster was last shown on this device. 'always' (and
@@ -45,6 +46,7 @@ const RENDERERS = {
     welcome: WelcomePopup,
     story: StoryPoster,
     snapshot: SnapshotStack,
+    photo: PhotoPoster,
 };
 
 export default function PosterHost({ poster, accent = '#ffb000', onOpenChange, trackEvent, trackEventBeacon }) {

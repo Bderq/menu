@@ -13,8 +13,9 @@ class Poster extends Model
     public const TYPE_WELCOME = 'welcome';
     public const TYPE_STORY = 'story';
     public const TYPE_SNAPSHOT = 'snapshot';
+    public const TYPE_PHOTO = 'photo';
 
-    public const TYPES = [self::TYPE_WELCOME, self::TYPE_STORY, self::TYPE_SNAPSHOT];
+    public const TYPES = [self::TYPE_WELCOME, self::TYPE_STORY, self::TYPE_SNAPSHOT, self::TYPE_PHOTO];
 
     public const FREQUENCY_ALWAYS = 'always';
     public const FREQUENCY_HOURLY = 'hourly';

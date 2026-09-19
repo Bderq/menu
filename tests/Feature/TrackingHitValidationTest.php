@@ -116,10 +116,11 @@ class TrackingHitValidationTest extends TestCase
         $poster = \App\Models\Poster::create(['title' => 'Set', 'type' => 'story']);
 
         $this->hit(['type' => 'poster_view', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['type' => 'story', 'slides' => 3]])->assertOk();
+        $this->hit(['type' => 'poster_view', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['type' => 'photo', 'slides' => 1]])->assertOk();
         $this->hit(['type' => 'poster_slide', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['index' => 1]])->assertOk();
         $this->hit(['type' => 'poster_close', 'model' => 'Poster', 'id' => $poster->id, 'meta' => ['at' => 2, 'via' => 'end', 'junk' => 'x']])->assertOk();
 
-        $this->assertSame(['type' => 'story', 'slides' => 3], \App\Models\Interaction::where('type', 'poster_view')->firstOrFail()->meta);
+        $this->assertSame(['type' => 'story', 'slides' => 3], \App\Models\Interaction::where('type', 'poster_view')->orderBy('id')->firstOrFail()->meta);
         $this->assertSame(['index' => 1], \App\Models\Interaction::where('type', 'poster_slide')->firstOrFail()->meta);
         $close = \App\Models\Interaction::where('type', 'poster_close')->firstOrFail();
         $this->assertSame(['at' => 2, 'via' => 'end'], $close->meta);

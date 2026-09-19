@@ -68,6 +68,7 @@ class PosterFunnelTable extends TableWidget
                     ->description(fn ($record) => match ($record->type) {
                         Poster::TYPE_STORY => 'Story',
                         Poster::TYPE_SNAPSHOT => 'Şipşak yığın',
+                        Poster::TYPE_PHOTO => 'Fotoğraf',
                         default => 'Karşılama',
                     }),
                 TextColumn::make('views')
