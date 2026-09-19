@@ -4,10 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\HasAnalyticsFilters;
 use App\Filament\Widgets\CategoryEngagementTable;
-use App\Filament\Widgets\CategoryFlowTable;
 use App\Filament\Widgets\DietFilterStat;
-use App\Filament\Widgets\EntryCategoryTable;
 use App\Filament\Widgets\FoodDrinkByHourChart;
+use App\Filament\Widgets\MainTabClicksStat;
 use App\Filament\Widgets\ProductDwellTable;
 use App\Filament\Widgets\SessionDepthStat;
 use Filament\Pages\Dashboard;
@@ -32,10 +31,9 @@ class BehaviorDashboard extends Dashboard
     public function getWidgets(): array
     {
         return [
+            MainTabClicksStat::class,
             SessionDepthStat::class,
             DietFilterStat::class,
-            EntryCategoryTable::class,
-            CategoryFlowTable::class,
             CategoryEngagementTable::class,
             FoodDrinkByHourChart::class,
             ProductDwellTable::class,

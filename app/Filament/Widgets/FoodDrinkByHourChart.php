@@ -70,8 +70,11 @@ class FoodDrinkByHourChart extends ChartWidget
             }
         }
 
+        // İş günü 06:00'da başlayıp 05:59'da biter → eksen 06..23, 00..05.
+        $hours = array_merge(range(6, 23), range(0, 5));
+
         $foodShare = $drinkShare = $alcoholFreeShare = [];
-        for ($hour = 0; $hour < 24; $hour++) {
+        foreach ($hours as $hour) {
             $total = $food[$hour] + $drink[$hour] + $alcoholFree[$hour];
             $foodShare[] = $total > 0 ? round($food[$hour] / $total * 100, 1) : 0.0;
             $drinkShare[] = $total > 0 ? round($drink[$hour] / $total * 100, 1) : 0.0;
@@ -79,7 +82,7 @@ class FoodDrinkByHourChart extends ChartWidget
         }
 
         return [
-            'labels' => array_map(fn ($h) => sprintf('%02d:00', $h), range(0, 23)),
+            'labels' => array_map(fn ($h) => sprintf('%02d:00', $h), $hours),
             'datasets' => [
                 ['label' => 'Yiyecek', 'data' => $foodShare, 'backgroundColor' => '#f97316'],
                 ['label' => 'İçecek (Alkollü)', 'data' => $drinkShare, 'backgroundColor' => '#8b5cf6'],

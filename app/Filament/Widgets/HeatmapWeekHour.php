@@ -60,17 +60,20 @@ class HeatmapWeekHour extends ChartWidget
             $matrix[(int) $row->dow][(int) $row->hour] = (int) $row->sessions;
         }
 
+        // İş günü 06:00'da başlayıp 05:59'da biter → eksen 06..23, 00..05.
+        $hours = array_merge(range(6, 23), range(0, 5));
+
         $datasets = [];
         foreach (self::DAYS as $dow => $label) {
             $datasets[] = [
                 'label' => $label,
-                'data' => $matrix[$dow],
+                'data' => array_map(fn ($h) => $matrix[$dow][$h], $hours),
                 'backgroundColor' => self::COLORS[$dow],
             ];
         }
 
         return [
-            'labels' => array_map(fn ($h) => sprintf('%02d', $h), range(0, 23)),
+            'labels' => array_map(fn ($h) => sprintf('%02d', $h), $hours),
             'datasets' => $datasets,
         ];
     }
