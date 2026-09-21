@@ -490,3 +490,111 @@
   (A3→A8 re-scan, aynı visit güncelleniyor, yeni visit açılmıyor).
 - **Affects:** `app/Http/Middleware/TrackVisitor.php`
 - **Supersedes:** none
+
+### 2026-09-19 Decision: Poster = slayt seti; 4 gösterim tipi (`welcome|story|snapshot|photo`)
+- **Chose:** `posters` artık bir "set"; içerik yeni `poster_slides` tablosunda
+  (`title, badge_text, body, caption, image_path, cta_*`, `sort`). `posters.type`
+  gösterim tipini belirler: `welcome` (mevcut popup, tam 1 slayt), `story` (tam
+  ekran, 3.4 sn otomatik, sağ/sol dokunuş), `snapshot` (bantlı şipşak fotoğraf
+  yığını, üstte nokta göstergesi), `photo` (yalnızca fotoğraf). Story/snapshot/
+  photo için 1–6 slayt. `Poster::getActive()` tek set döner; slaytsız set aktif
+  sayılmaz. Frontend: `Components/Posters/` (`PosterHost`, `WelcomePopup`,
+  `StoryPoster`, `SnapshotStack`, `PhotoPoster`). Vurgu rengi `store.theme_color`
+  (`--store` CSS değişkeni), **sabit lacivert/mavi kullanılmaz**.
+- **Why:** Kullanıcı tek tip popup yerine birden fazla gösterim tipi istedi.
+  Tasarım, önce artifact'larda ("Poster Laboratuvarı") 6 taslakla denenip
+  kullanıcı onayıyla seçildi: Story (B) ve Şipşak Yığın (F) beğenildi; dergi
+  sayfası ve kart yığını **beğenilmedi**. "Sticker Banner", Ticker, Flyer Duvarı,
+  VHS Glitch taslak olarak kaldı, uygulanmadı. Kullanıcı ayrıca: ✕ foto çerçevesinin
+  siyah karesinin sağ üstüne gömülü olsun, kalan kart sayısı **yazı olarak
+  gösterilmesin** (yalnızca nokta), şipşak arka planı siyah yerine loş menü olsun,
+  **fotoğraf story/şipşak/karşılamada zorunlu olmasın** (yalnızca `photo` tipinde
+  zorunlu — bu tip yalnızca görsel).
+- **Migration/yedek:** eski `posters.{subtitle,body,image_path,badge_text,cta_text,cta_url}`
+  önce slayta idempotent kopyalandı (`subtitle` `body`'nin ilk satırı oldu), bir
+  sürüm sonra düşürüldü (`20c5d7d`). Her canlı migration öncesi
+  `storage/backups/qr_menu_db_pre_*.dump` alındı.
+- **Affects:** `app/Models/Poster*.php`, `PosterResource`, `resources/js/Components/Posters/`,
+  `docs/PLAN-poster-types.md`, business_logic.md → "Poster sistemi"
+- **Supersedes:** none
+
+### 2026-09-19 Decision: Poster gösterim sıklığı — varsayılan her girişte, poster başına seçilebilir
+- **Chose:** `posters.frequency`: `always` (varsayılan) | `hourly` | `daily` |
+  `weekly` | `monthly`. Süre, posterin o cihazda **en son gösterilmesinden itibaren
+  kayan pencere** (1 sa / 24 sa / 7 gün / 30 gün); `localStorage` anahtarı
+  `poster_shown:{id}` = `{t, v: updated_at}`. Poster (veya bir slaytı) düzenlenirse
+  pencere beklenmeden yeniden gösterilir. Sayfa yüklemesi başına en fazla bir kez açılır.
+- **Why:** İlk uygulama (commit #3) "cihaz başına bir kere" (`poster_seen:{id}:{updated_at}`)
+  idi; kullanıcı "her kullanıcı günde 1 kere mi görüyor" diye sorunca gerçek
+  davranış açıklandı ve **varsayılanın her girişte** olmasını, gerekirse
+  günde/haftada/saatte/ayda 1 seçilebilmesini istedi. Kayan pencere seçildi (06:00
+  iş günü sınırı değil) çünkü öngörülebilir ve istemcide basit.
+- **Bilinen sınır:** süre tarayıcıda tutulur — gizli sekme/başka cihaz/temizlenen
+  site verisi her seçenekte yeniden gösterir.
+- **Affects:** `PosterHost.jsx`, `PosterResource` (sıklık seçimi)
+- **Supersedes:** "cihaz başına bir kere" gösterim kuralı (commit `f2ada19`,
+  plan §5 varsayılanı) → SUPERSEDED, `34d699b`
+
+### 2026-09-19 Decision: Poster haftalık takvimi — gün(ler) + tek saat aralığı, gece yarısı başladığı güne ait
+- **Chose:** `posters.schedule_days` (json, ISO 1=Pzt..7=Paz; boş = her gün),
+  `schedule_from`/`schedule_to` (time). Europe/Istanbul; başlangıç dahil, bitiş
+  hariç. Bitiş < başlangıç = gece yarısını geçen aralık ve **başladığı güne
+  aittir** (Cuma 22:00–02:00, cumartesi 02:00'ye kadar sürer; cumartesi 23:00'te
+  çıkmaz). Tek saat girilmişse/ikisi eşitse saat penceresi yok sayılır (admin ikisini
+  zorunlu tutar, eşitliği reddeder). `getActive()` önceliğe göre adayları alıp
+  takvimi şu an uygun olan **ilkini** döner; `starts_at/ends_at` ile birlikte çalışır.
+- **Why:** Kullanıcı ajanda gibi "haftanın hangi gün(ler)i, saat kaçla kaç arası"
+  istedi. Pub gece etkinlikleri için gece yarısı geçen aralık şart; "başladığı
+  güne ait" mantığı kullanıcının "Cuma gecesi" algısıyla örtüşüyor (kampanya
+  planlamasındaki gece yarısı aralığı kuralıyla aynı ruh).
+- **Sınırlar (bilerek):** günlere göre farklı saat yok — tek aralık (farklı saatler
+  için ayrı poster); poster ekrandayken pencere bitince otomatik kapanmaz (yalnızca
+  sayfa yüklenirken değerlendirilir). Admin listesinde "Takvim" özeti ve "Takvim dışı" durumu.
+- **Affects:** `Poster::isScheduledAt()/scheduleSummary()`, `PosterResource`,
+  `tests/Feature/PosterScheduleTest.php`
+- **Supersedes:** none
+
+### 2026-09-19 Fix: Slayt düzenlemesi posterin `updated_at`'ini güncellemiyordu
+- **Symptom:** (Kullanıcı sorusundan öngörüldü, testle doğrulandı.) Yalnızca bir
+  slaytın metni/fotoğrafı düzenlenince poster satırı değişmediği için `updated_at`
+  değişmiyor; istemci "içerik değişti, yeniden göster" kararını `updated_at`'e
+  bağladığından güncellenen poster daha önce görenlere gösterilmiyordu.
+- **Root cause:** Eloquent yalnızca dirty attribute varsa `updated_at`'i günceller;
+  Filament Repeater ilişkisi ebeveyni değiştirmeden slaytı kaydeder.
+- **Fix:** `PosterSlide::$touches = ['poster']`.
+- **Affects:** `app/Models/PosterSlide.php`
+- **Supersedes:** none
+
+### 2026-09-19 Fix: `validate()` yalnızca kuralı olan anahtarları döndürür — meta whitelist'i bozuldu (yakalandı, düzeltildi)
+- **Symptom:** `TrackingController@hit`'e `meta.*` doğrulama kuralları eklenince
+  mevcut `tab`/`filter` olaylarının meta'sı `null` kaydolmaya başladı (2 test kırıldı).
+- **Root cause:** `$request->validate()` çıktısı yalnızca kural tanımlı anahtarları
+  içerir; whitelist süzmesi `$data['meta']`'dan okuyordu.
+- **Fix:** meta ham girdiden (`$request->input('meta')`) okunup tip başına
+  whitelist'e göre süzülüyor; poster meta değerleri (`via`, `type`, `slides`,
+  `index`, `at`) ayrıca **değer bazında** kısıtlı (serbest metin saklanmaz).
+- **Affects:** `app/Http/Controllers/TrackingController.php`, `config/analytics.php`
+- **Supersedes:** none
+
+### 2026-09-19 Fix: Fotoğrafsız yer tutucu desen görünmüyordu (CSS katman sırası)
+- **Symptom:** Fotoğrafsız slayt/şipşak karesi düz koyu çıkıyordu, `theme_color`
+  çizgileri görünmüyordu (aynı hata artifact'ta da vardı).
+- **Root cause:** CSS `background` listesinde **ilk katman en üsttedir**; opak
+  `linear-gradient(#1c1c1c,#000)` ilk yazılınca şeffaf desenin üstünü kapatıyordu.
+- **Fix:** desen ilk, opak gradient son (`Posters/shared.js` `placeholderBackground`).
+- **Affects:** `resources/js/Components/Posters/shared.js`
+- **Supersedes:** none
+
+### 2026-09-19 Tooling notu: UI doğrulaması için izole önizleme + CDP (Chrome eklentisi bağlı değilken)
+- **Chose:** Frontend değişikliklerini canlı DB'ye dokunmadan doğrulamak için proje
+  kopyası (vendor symlink, `.env`'de `DB_DATABASE=qr_menu_test`, bootstrap/cache
+  config yok) + `php -S` başka portta (8123 başka bir uygulamada!) + Node 22'nin
+  yerleşik `WebSocket`'iyle Chromium CDP script'i (gerçek tıklama, ekran görüntüsü,
+  istek gövdesi yakalama). Gerçek mobil UA gerekir (`HeadlessChrome` bot listesinde).
+- **Neden not alındı:** (1) `--virtual-time-budget` framer-motion opacity animasyonunu
+  0'da bırakıp yanıltıcı boş/yarı saydam ekran görüntüsü verir — CDP kullan.
+  (2) `php artisan test` `qr_menu_test`'i sıfırlar; önizleme aynı DB'yi kullandığı
+  için verisi silinir (yeniden tohumla, önizleme `cache:clear`'ı da temizle).
+  (3) `pkill -f "php -S …"` kendi kabuğunu da öldürür — PID'i `/proc/*/cmdline` ile bul.
+- **Affects:** yok (süreç bilgisi)
+- **Supersedes:** none

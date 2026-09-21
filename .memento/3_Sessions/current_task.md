@@ -2,74 +2,83 @@
 
 ## Şu An / Now
 
-**`docs/PLAN-analytics-insights.md`** uygulanıyor, §9 commit sırasına göre.
-Tüm §10 kararları ve §7 şüpheleri netleşti/doğrulandı (`decisions.md`'de
-detaylı). **Commit #1-8 tamamlandı, commitlendi ve canlıda çalışıyor** — bu
-projede ayrı bir deploy adımı yok, `/var/www/qr-menu` doğrudan serve
-ediliyor, her commit anında canlıya çıkıyor (yalnızca DB migration'ları
-ayrı manuel adım, hepsi uygulandı).
+**Poster sistemi genişletmesi TAMAMLANDI ve canlıda** (`docs/PLAN-poster-types.md`,
+commit'ler `3eb1fde` … `e5b3752`). Poster artık "slayt seti"; 4 gösterim tipi,
+poster başına sıklık ve haftalık takvim, analitik + huni widget'ı var. Detay
+`decisions.md`'de (2026-09-19 kayıtları) ve `business_logic.md` → "Poster sistemi".
 
-- **#1** (`54300bb`): `interactions.meta`, genel `trackEvent`, "En Çok
-  Satanlar" heartbeat bug fix'i.
-- **#2** (`f73c7be`): `product_view`, `filter`, `drawer_open`, `tab` olayları.
-- **#3** (`c814947`): `campaign_impression` + `CampaignFunnelTable`.
-- **#4** (`1bf36e3`): Google review hunisi kök neden fix'i (§3).
-- **#5** (`1ed50e8`): `guest_messages.visit_id/table_id`, Telegram'a masa
-  bilgisi, `visits.ended_at` throttle'lı güncelleme.
-- **#6**: `BehaviorDashboard` sayfası + 7 yeni widget.
-- **#7**: Analitik sayfasına 7 widget daha + `GoogleReviewFunnel` (kişi
-  bazlı, aralık+şube filtreli) yeniden yazımı.
-- **#8** (`bd1ebd9`): ana `/admin` panelinden analitik widget'ları kaldırıldı
-  (`discoverWidgets()` → açık `->widgets([])` listesi).
+- **Tipler:** `welcome` (mevcut popup), `story` (tam ekran, otomatik), `snapshot`
+  (şipşak fotoğraf yığını), `photo` (yalnızca fotoğraf). Story/şipşak/fotoğraf
+  1–6 slayt, karşılama tam 1. Fotoğraf yalnızca `photo` tipinde zorunlu.
+- **Sıklık:** varsayılan her girişte; saatte/günde/haftada/ayda 1 seçilebilir.
+- **Takvim:** gün(ler) + tek saat aralığı (Europe/Istanbul; gece yarısı geçen
+  aralık başladığı güne ait).
+- **Analitik:** `poster_view/slide/close` olayları + Davranış sayfasında
+  "Poster Hunisi" (`PosterFunnelTable`).
+- **Canlı DB migration'ları (hepsi `Ran`):** `type`, `poster_slides`, veri taşıma,
+  eski sütunları düşürme, `frequency`, `schedule_*`. Her adımdan önce
+  `storage/backups/qr_menu_db_pre_*` dump'ı alındı.
+- Tasarım artifact'ı: "Poster Laboratuvarı" (claude.ai artifact
+  `WQGdJzkoW14fkgbvifvyaW`, 6 tip taslağı; F/B seçildi, kalan taslaklar
+  uygulanmadı: Ticker, Flyer Duvarı, VHS Glitch, Sticker Banner).
 
-Tüm migration'lar canlıda `Ran`, `config:cache`+`optimize` tazel, "Ses Ver"
-formu ve masa akışı kullanıcı tarafından canlıda test edildi.
+### ⚠️ Kullanıcının commitlenmemiş, devam eden işleri (Claude'un DEĞİL)
+Oturum sonunda çalışma ağacında duruyor; **Claude commit etmedi/dokunmadı:**
+- **Şube bazlı poster** (`poster_store` pivot; boş = tüm şubeler): `app/Models/Poster.php`,
+  `PosterResource.php` (değişiklikli), `database/migrations/2026_09_20_100000_create_poster_store_table.php`
+  (**canlıda zaten `Ran`**), `tests/Feature/PosterStoreScopeTest.php`. Bu, plandaki
+  §7-3 açık sorusunun cevabı gibi duruyor — kod commitlenince plan/decisions güncellenmeli.
+- **Tütün uyarısı şeridi:** `TobaccoNoticeBar.jsx`, `stores` migration'ı (`Ran`),
+  `MenuController.php`, `Menu/Index.jsx`, `StoreForm.php`, `resources/css/app.css`.
+- Ayrıca `CampaignResource.php` / `ProductForm.php` (ImageOptimizer'a geçiş),
+  `BehaviorDashboard.php` + `DrawerOpenStat.php` (yeni widget).
+- Bu değişiklikler yüzünden tam pakette **`ProductCreateTest` başarısız**
+  (`data.category_id` doğrulaması) — poster koduyla ilgisiz, `ProductForm.php`
+  değişikliğinden geliyor olabilir; commit'ten önce düzeltilmeli.
 
-**Bu oturumun sonunda ek olarak iki şey daha bulunup düzeltildi:**
-- **Test sızıntısı** (`81ba3a1`): `GuestMessageTableLinkTest`,
-  `QUEUE_CONNECTION=sync` (test env) + gerçek `TELEGRAM_BOT_TOKEN`/
-  `GEMINI_API_KEY` (override edilmiyor) kombinasyonuyla test paketi
-  çalıştıkça **gerçek Telegram grubuna** sahte "Spotify bağlı değil"
-  mesajları gönderiyordu. `Queue::fake()` + `TestCase`'e global
-  `Http::preventStrayRequests()` ile kalıcı olarak kapatıldı.
-- **Masa re-scan bug'ı** (`e68f4f8`): bir oturumda ilk okutulan masa kalıcı
-  kalıyordu — aynı kişi 30 dk içinde farklı bir masa okutsa bile eski masa
-  raporlanıyordu. `TrackVisitor.php` artık her yeni `?masa=` taşıyan sayfa
-  yüklemesinde oturumun masasını güncelliyor.
+### Önceki iş: `docs/PLAN-analytics-insights.md`
+**Commit #1-8 tamamlandı ve canlıda** (§9 sırası): `interactions.meta`/`trackEvent`,
+`product_view`/`filter`/`drawer_open`/`tab`, `campaign_impression` + huni,
+Google review hunisi kök neden fix'i, `guest_messages.visit_id/table_id`,
+`BehaviorDashboard` + widget'lar, ana panelden analitik widget'larının
+kaldırılması. Ek olarak test sızıntısı (`81ba3a1`) ve masa re-scan bug'ı
+(`e68f4f8`) düzeltildi. Bu projede ayrı deploy adımı yok: `/var/www/qr-menu`
+doğrudan serve ediliyor, her commit anında canlıda (frontend için `npm run build`
+gerekir, `public/build` git'te değil; DB migration'ları ayrı manuel adım).
 
-## 🔴→✅ Bu oturumda yaşanan kritik olay (ÇÖZÜLDÜ)
-Claude bir widget bug'ını debug ederken `tinker`'ı `DB_DATABASE=qr_menu_test`
-önekini unutarak çalıştırdı → production (`qr_menu_db`) yanlışlıkla
-bozuldu, site 404 verdi. Yedekten (`storage/backups/
-qr_menu_db_full_20260915_182821.dump`) kullanıcı kendi terminalinden
-kurtardı; ardından migration/cache senkron sorunları giderildi. Kullanıcı
-siteyi ve "Ses Ver" formunu test etti, çalıştı — tam detay `decisions.md`'de.
-
-**Kalıcı kural (tech_stack.md'ye işlendi):** Bu sunucuda ayrı dev/prod DB
-yok — `qr_menu_db` = production. Herhangi bir `tinker`/`psql`/migration
-komutundan önce bağlı DB açıkça teyit edilecek. Testler de artık
-`Http::preventStrayRequests()` ile dış servislere sızamıyor.
+**Kalıcı kural (tech_stack.md'de):** ayrı dev/prod DB yok — `qr_menu_db` =
+production. `tinker`/`psql`/migration öncesi bağlı DB açıkça teyit edilir,
+migration öncesi yedek alınır. (2026-09-15'te bu kuralın ihlali production'ı
+bozmuştu, bkz. decisions.md.)
 
 ## Sırada / Next
-1. **Commit #9** (§9, son adım) — 2-3 gün gözlem + §8 tam sıfırlama
-   (TRUNCATE CASCADE, `guest_messages`+`song_requests` korunur). **Otomatik/
-   loop içinde çalıştırılmayacak** — kalıcı veri silme işlemi, kullanıcı
-   gözlem süresi geçtikten sonra kendisi "sıfırla" demeli.
-2. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması
-   (login gerektiği için Claude yapamıyor).
-3. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir — ayrı
-   karar, insights planı kapsamı dışında.
-4. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de
-   doğrulandı).
-5. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
-6. Devreden eski sorular: iş günü sınırı, kampanya çakışma kuralı,
-   `CampaignType::COLLECTIVE`'in README'de eksik olması,
-   `prompt_patterns.md`'deki boş bölüm.
+1. **Gerçek poster oluşturup telefondan bakmak** — canlıdaki tek poster ("Test",
+   `photo` tipi) şu an pasif. Story/şipşak/fotoğraf, sıklık ve takvim gerçek
+   cihazda (dokunma, kaydırma hissi) henüz denenmedi; takvim ve tek slaytlı
+   story/şipşak tarayıcıda görsel test edilmedi (yalnızca mantık/admin testleri).
+2. Kullanıcının bekleyen işlerini (şube bazlı poster, tütün uyarısı) commitlemesi;
+   `ProductCreateTest` düzeltmesi. Şube bazlı poster gelince: `PosterFunnelTable`
+   şube filtresi ile uyumu ve plan §7-3 güncellemesi.
+3. **Olası genişlemeler (istenirse):** günlere göre farklı saat aralığı (şimdi tek
+   aralık; iki ayrı poster ile çözülür), fotoğraf tipinde link/CTA, Story'de
+   arkada menünün görünmesi.
+4. **Analytics insights Commit #9** (§9, son adım) — 2-3 gün gözlem + §8 tam
+   sıfırlama (TRUNCATE CASCADE, `guest_messages`+`song_requests` korunur).
+   **Otomatik/loop içinde çalıştırılmayacak** — kullanıcı kendisi "sıfırla" demeli.
+   (Not: poster olayları `interactions`'ta; sıfırlama onları da siler.)
+5. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması
+   (login gerektiği için Claude yapamıyor; Poster Hunisi de orada).
+6. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir — ayrı karar.
+7. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de doğrulandı).
+8. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
+9. Devreden eski sorular: kampanya çakışma kuralı, `CampaignType::COLLECTIVE`'in
+   README'de eksik olması, `prompt_patterns.md`'deki boş bölüm.
 
 ## Açık Sorular / Blockers
 - **Telegram grubundan şarkı isteği alınsın mı?** Karara bağlanmadı.
-- **Sunucuda eski Claude oturumları** RAM tutuyor — kullanıcı şimdilik
-  kapatmak istemedi.
+- **Sunucuda eski Claude oturumları** RAM tutuyor — kullanıcı şimdilik kapatmak istemedi.
 - Repo dışı kurulum (`qr-menu-queue.service`, `qr-menu-telegram.service`,
-  `.env`'deki `GEMINI_*`/`TELEGRAM_*`) git'te değil, sunucu yeniden kurulursa
-  elle oluşturulmalı.
+  `.env`'deki `GEMINI_*`/`TELEGRAM_*`) git'te değil, sunucu yeniden kurulursa elle
+  oluşturulmalı.
+- **Ortak test DB:** `php artisan test` `qr_menu_test`'i her çalışmada sıfırlar
+  (RefreshDatabase). Aynı DB'ye bağlı bir önizleme/elle test varsa verisi silinir.

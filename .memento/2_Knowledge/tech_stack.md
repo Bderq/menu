@@ -69,3 +69,15 @@ and are **not** part of the repo — a fresh server needs them recreated:
 Related but separate: `/var/www/spotify-agent` (music.crashtheroof.com) is
 an independent Laravel app that schedules Spotify playback per location.
 qr-menu does **not** call it — see decisions.md 2026-09-15.
+
+## Frontend doğrulama notları (2026-09-19)
+
+- `public/build` **git'te değil** (`.gitignore`); `npm run build` çalıştırınca canlı
+  site hemen yeni JS'i alır. Frontend değişikliği = build + (varsa) migration.
+- JS test runner yok. UI'ı canlı DB'ye dokunmadan doğrulamak için izole önizleme
+  yöntemi ve tuzakları `decisions.md` → "2026-09-19 Tooling notu" (CDP + gerçek mobil
+  UA; `--virtual-time-budget` framer-motion'ı yanıltır; `php artisan test`
+  `qr_menu_test`'i sıfırlar; port 8123 başka bir uygulamaya ait).
+- Poster bileşenleri: `resources/js/Components/Posters/` (`PosterHost` seçim/gösterim
+  kuralı/analitik, renderer'lar `WelcomePopup|StoryPoster|SnapshotStack|PhotoPoster`,
+  ortak yardımcılar `shared.js`). Mağaza rengi `--store` CSS değişkeni.

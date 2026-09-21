@@ -56,6 +56,35 @@
 > — see decisions.md 2026-09-15. Keying by IP alone was wrong: everyone
 > on a venue's wifi shares one public IP and therefore one quota.
 
+## Poster sistemi (2026-09-19)
+> Menü açılışında gösterilen tanıtım posteri. **Poster = slayt seti**
+> (`posters` + `poster_slides`). `Poster::getActive()` aynı anda **tek** set
+> döner: `is_active`, tarih aralığı, haftalık takvim ve slayt varlığı süzüldükten
+> sonra **en yüksek `priority`**. Slaytsız set gösterilmez.
+>
+> **Tipler** (`posters.type`): `welcome` (tam 1 slayt), `story` (otomatik ilerler),
+> `snapshot` (şipşak fotoğraf yığını), `photo` (yalnızca fotoğraf, metinsiz). Diğer
+> üçü 1–6 slayt. **Fotoğraf yalnızca `photo` tipinde zorunlu**; diğerlerinde yoksa
+> `store.theme_color` tonlu desen gösterilir. Vurgu rengi mağazanın `theme_color`'ı.
+>
+> **Sıklık** (`frequency`, varsayılan `always`): her girişte, ya da saatte/günde/
+> haftada/ayda 1 — posterin o **cihazda** en son gösterilmesinden itibaren kayan
+> pencere (tarayıcı `localStorage`; gizli sekme/başka cihaz yeniden gösterir).
+> Poster veya slaytı düzenlenince (`updated_at`) pencere beklenmeden yeniden gösterilir.
+>
+> **Haftalık takvim** (`schedule_days` + `schedule_from/to`, Europe/Istanbul):
+> boş gün = her gün, boş saat = gün boyu; bitiş < başlangıç ise gece yarısını
+> geçer ve **başladığı güne aittir**. Tarih aralığıyla (`starts_at/ends_at`) birlikte
+> uygulanır. Sayfa yüklenirken değerlendirilir. Günlere göre farklı saat yok.
+>
+> **Analitik:** `poster_view` / `poster_slide` / `poster_close` (`via`: `x|end|cta`)
+> olayları `interactions`'a yazılır; Davranış sayfasında "Poster Hunisi" slayt slayt
+> ulaşmayı ve kapanış nedenlerini gösterir. Poster açıkken anket ve Google review
+> popup'ları bekler.
+>
+> **Şube kapsamı:** `posters` global'di; kullanıcı şube bazlı poster (`poster_store`,
+> boş = tüm şubeler) üzerinde çalışıyor — commitlenmedi, bkz. current_task.md.
+
 ## Open questions (couldn't resolve from code)
 - ~~business day boundary~~ → **Resolved 2026-09-15:** a "business day" starts
   at **06:00** local time. `MenuController` counts distinct visit days as
