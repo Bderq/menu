@@ -56,6 +56,34 @@
 > — see decisions.md 2026-09-15. Keying by IP alone was wrong: everyone
 > on a venue's wifi shares one public IP and therefore one quota.
 
+## Ziyaretçi takibi ve çerez onayı (2026-09-21)
+> **İki ayrı kimlik var.** (1) **Fonksiyonel ID:** `qr_menu_visitor_id` çerezi →
+> `visitors` satırı; **her zaman** set edilir, yalnızca beğeni/anket oyu/şarkı oyu/
+> Google review/mesaj limiti için kullanılır (zorunlu çerez sayılır, onay istemez).
+> (2) **Analitik:** `visits`/`interactions` kayıtları. `qr_consent=1` çerezi
+> (istemci JS yazar, 6 ay, `encryptCookies(except:)` ile şifrelenmez) **varsa**
+> ziyaret fonksiyonel visitor'a bağlanır (IP/UA + parmak izi + dönen ziyaretçi);
+> **yoksa** ziyaret günlük tuzlu hash'ten (`IP|UA|gün`, HMAC + `app.key`, uuid5)
+> türeyen **anonim `visitors` satırına** (`is_anonymous=true`; IP/UA/parmak izi boş)
+> bağlanır. Anonim satırlar `analytics:prune` ile **15 gün** sonra silinir
+> (`config('analytics.anonymous_visitor_days')`); ziyaretler kalır, `visitor_id`
+> NULL olur. Parmak izi (`/tracking/fingerprint`) onay yoksa istemcide hesaplanmaz,
+> sunucuda 204 ile yok sayılır.
+>
+> **Bilinen sonuçlar:** Google review popup'ı ve anket (≥2 ziyaret koşulu) geçmiş
+> ziyarete baktığı için **yalnızca onaylılara** çıkar. "Tekil Ziyaretçi" çok günlük
+> aralıkta şişer (onaysız kişi her gün yeni anonim ziyaretçi). Dönen ziyaretçi ve
+> kaynak tablosundaki "dönen" sütunu anonimleri dışarıda tutar; `ReturnWithinDayStat`
+> aynı gün içinde anlamlı olduğu için dahil eder.
+>
+> **Banner** (`ConsentBanner.jsx`): Reddet/Kabul Et eşit ağırlıkta. Kabul kalıcı (6 ay)
+> ve sayfayı yeniler (ziyaret kimlikli açılsın diye). **Reddet kaydedilmez — banner her
+> sayfa yüklemesinde yeniden sorar** (kullanıcı kararı, hukuki riski konuşuldu).
+> `/gizlilik` (`privacy.blade.php`) iki veri sorumlusunu sabit yazar: Görükle → Crash
+> Turizm ve Gıda San. ve Tic. LTD ŞTİ; Floyd → Kot Kafe Dayanıklı Tüketim Malz. ve
+> Gıda San. LTD ŞTİ; iletişim `crashtheroof16@gmail.com`. Bu route `TrackVisitor`
+> dışında ve `/{store_slug}` catch-all'ından önce tanımlı olmalı.
+
 ## Poster sistemi (2026-09-19)
 > Menü açılışında gösterilen tanıtım posteri. **Poster = slayt seti**
 > (`posters` + `poster_slides`). `Poster::getActive()` aynı anda **tek** set
@@ -66,6 +94,11 @@
 > `snapshot` (şipşak fotoğraf yığını), `photo` (yalnızca fotoğraf, metinsiz). Diğer
 > üçü 1–6 slayt. **Fotoğraf yalnızca `photo` tipinde zorunlu**; diğerlerinde yoksa
 > `store.theme_color` tonlu desen gösterilir. Vurgu rengi mağazanın `theme_color`'ı.
+> **Slayt "Ana Başlık"ı yalnızca `welcome`/`story`'de zorunlu** (2026-09-22): `photo` ve
+> `snapshot`'ta boş bırakılabilir. `poster_slides.title` NOT NULL olduğu için boş
+> başlık `photo`'da posterin admin adına düşer (yalnızca alt metni, ekranda görünmez);
+> `snapshot`'ta **boş string** saklanır ve kart başlıksız çizilir — admin-only "Poster
+> Adı" asla ekrana sızmaz.
 >
 > **Sıklık** (`frequency`, varsayılan `always`): her girişte, ya da saatte/günde/
 > haftada/ayda 1 — posterin o **cihazda** en son gösterilmesinden itibaren kayan

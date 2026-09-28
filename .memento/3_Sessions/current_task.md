@@ -2,80 +2,99 @@
 
 ## Şu An / Now
 
-**Poster sistemi genişletmesi TAMAMLANDI ve canlıda** (`docs/PLAN-poster-types.md`,
-commit'ler `3eb1fde` … `e5b3752`). Poster artık "slayt seti"; 4 gösterim tipi,
-poster başına sıklık ve haftalık takvim, analitik + huni widget'ı var. Detay
-`decisions.md`'de (2026-09-19 kayıtları) ve `business_logic.md` → "Poster sistemi".
+**Çerez onayı + anonim analitik + /gizlilik sayfası yazıldı ve CANLIDA** (bu projede
+ayrı deploy yok; migration çalıştırıldı, `npm run build` ve `route:cache`/`config:cache`
+yenilendi) — ama **commitlenmedi**. Detay `decisions.md` (2026-09-21 kayıtları) ve
+`business_logic.md` → "Ziyaretçi takibi ve çerez onayı".
 
-- **Tipler:** `welcome` (mevcut popup), `story` (tam ekran, otomatik), `snapshot`
-  (şipşak fotoğraf yığını), `photo` (yalnızca fotoğraf). Story/şipşak/fotoğraf
-  1–6 slayt, karşılama tam 1. Fotoğraf yalnızca `photo` tipinde zorunlu.
-- **Sıklık:** varsayılan her girişte; saatte/günde/haftada/ayda 1 seçilebilir.
-- **Takvim:** gün(ler) + tek saat aralığı (Europe/Istanbul; gece yarısı geçen
-  aralık başladığı güne ait).
-- **Analitik:** `poster_view/slide/close` olayları + Davranış sayfasında
-  "Poster Hunisi" (`PosterFunnelTable`).
-- **Canlı DB migration'ları (hepsi `Ran`):** `type`, `poster_slides`, veri taşıma,
-  eski sütunları düşürme, `frequency`, `schedule_*`. Her adımdan önce
-  `storage/backups/qr_menu_db_pre_*` dump'ı alındı.
-- Tasarım artifact'ı: "Poster Laboratuvarı" (claude.ai artifact
-  `WQGdJzkoW14fkgbvifvyaW`, 6 tip taslağı; F/B seçildi, kalan taslaklar
-  uygulanmadı: Ticker, Flyer Duvarı, VHS Glitch, Sticker Banner).
+- **Kimlik ayrımı:** `qr_menu_visitor_id` = fonksiyonel ID (oy/beğeni/anket/review/
+  mesaj limiti, her zaman set). Analitik yalnızca `qr_consent=1` ile o kimliğe bağlanır
+  (IP/UA + parmak izi + dönen ziyaretçi); onaysızsa ziyaret günlük tuzlu hash'li
+  **anonim visitor**'a (`is_anonymous`, IP/UA/parmak izi yok) bağlanır, 15 gün sonra
+  silinir. Parmak izi onaysız hesaplanmaz, sunucu 204 ile yok sayar.
+- **Banner** (`ConsentBanner.jsx`): kısa metin + "Detaylar" → `/gizlilik`; Reddet/Kabul
+  eşit ağırlıkta. Kabul kalıcı (6 ay) ve sayfayı **yeniler**; **Reddet kaydedilmez,
+  her yüklemede yeniden sorulur** (kullanıcı kararı; nag riski konuşuldu).
+- **/gizlilik** (`privacy.blade.php`): iki veri sorumlusu sabit yazıldı (Görükle→Crash
+  Turizm…, Floyd→Kot Kafe…, `crashtheroof16@gmail.com`).
+- **Canlı DB:** `2026_09_21_100000_add_is_anonymous_to_visitors_table` `Ran`
+  (canlıda `visits.visitor_id` FK'sı yoktu, migration FK-bağımsız yapıldı).
+- **Poster:** slayt "Ana Başlık" artık `snapshot`/`photo`'da zorunlu değil; boş şipşak
+  kartı başlıksız çizilir (2026-09-22). Tam pakette 109 test geçti; `ProductCreateTest`
+  bu işlerden bağımsız olarak HEAD'de de kırık.
 
-### ⚠️ Kullanıcının commitlenmemiş, devam eden işleri (Claude'un DEĞİL)
-Oturum sonunda çalışma ağacında duruyor; **Claude commit etmedi/dokunmadı:**
-- **Şube bazlı poster** (`poster_store` pivot; boş = tüm şubeler): `app/Models/Poster.php`,
-  `PosterResource.php` (değişiklikli), `database/migrations/2026_09_20_100000_create_poster_store_table.php`
-  (**canlıda zaten `Ran`**), `tests/Feature/PosterStoreScopeTest.php`. Bu, plandaki
-  §7-3 açık sorusunun cevabı gibi duruyor — kod commitlenince plan/decisions güncellenmeli.
-- **Tütün uyarısı şeridi:** `TobaccoNoticeBar.jsx`, `stores` migration'ı (`Ran`),
-  `MenuController.php`, `Menu/Index.jsx`, `StoreForm.php`, `resources/css/app.css`.
-- Ayrıca `CampaignResource.php` / `ProductForm.php` (ImageOptimizer'a geçiş),
-  `BehaviorDashboard.php` + `DrawerOpenStat.php` (yeni widget).
-- Bu değişiklikler yüzünden tam pakette **`ProductCreateTest` başarısız**
-  (`data.category_id` doğrulaması) — poster koduyla ilgisiz, `ProductForm.php`
-  değişikliğinden geliyor olabilir; commit'ten önce düzeltilmeli.
+### ⚠️ Commitlenmemiş çalışma ağacı (karışık — commit'ten önce dosya dosya ayır)
+**Bu oturumun (çerez onayı) dosyaları:** `TrackVisitor.php`, `TrackingController.php`,
+`bootstrap/app.php`, `config/analytics.php`, `PruneAnalytics.php`,
+`ReturningVisitorStat.php`, `VisitorSourcesTable.php`, `useTracking.js`,
+`ConsentBanner.jsx`, `privacy.blade.php`, migration `2026_09_21_100000_…`,
+`routes/web.php` (`/gizlilik`), `tests/Feature/{PrivacyPageTest,TrackVisitorMiddlewareTest,
+TrackingHitValidationTest,GoogleReviewInteractionTest,GuestMessageTableLinkTest,
+PruneAnalyticsTest}.php`; poster: `PosterResource.php` (başlık) + `SnapshotStack.jsx`;
+`Menu/Index.jsx` (banner mount — dosyada başkalarının değişikliği de var).
+**Kullanıcının/başka oturumların (Claude bu oturumda dokunmadı):**
+- Şube bazlı poster (`poster_store`; `Poster.php`, `PosterResource.php`, migration —
+  canlıda `Ran`, `PosterStoreScopeTest`), tütün uyarısı şeridi (`TobaccoNoticeBar.jsx`,
+  `stores` migration'ı `Ran`, `MenuController`, `StoreForm`, `app.css`), `CampaignResource`/
+  `ProductForm` (ImageOptimizer; `ProductCreateTest` kırığının muhtemel kaynağı),
+  `BehaviorDashboard` + `DrawerOpenStat`.
+- **Şarkı oyları (👍/👎)** işi: `SongVoteController`, `SongVote`, `SongVoteService`,
+  `SendSongDislikeAlert`, `SongVoteTable`, `config/songs.php`, migration
+  `2026_09_21_120000_create_song_votes_table`, `SpotifyService`, `NowPlayingPeek`,
+  `MenuInteractionDrawer`, `AppServiceProvider` (memory'ye göre Faz 1 canlı).
+  `privacy.blade.php`'ye şarkı oyu satırı da o oturumdan.
 
-### Önceki iş: `docs/PLAN-analytics-insights.md`
-**Commit #1-8 tamamlandı ve canlıda** (§9 sırası): `interactions.meta`/`trackEvent`,
-`product_view`/`filter`/`drawer_open`/`tab`, `campaign_impression` + huni,
-Google review hunisi kök neden fix'i, `guest_messages.visit_id/table_id`,
-`BehaviorDashboard` + widget'lar, ana panelden analitik widget'larının
-kaldırılması. Ek olarak test sızıntısı (`81ba3a1`) ve masa re-scan bug'ı
-(`e68f4f8`) düzeltildi. Bu projede ayrı deploy adımı yok: `/var/www/qr-menu`
-doğrudan serve ediliyor, her commit anında canlıda (frontend için `npm run build`
-gerekir, `public/build` git'te değil; DB migration'ları ayrı manuel adım).
+### Önceki iş: poster sistemi ve analitik planları
+Poster genişletmesi **tamamlandı ve canlıda** (`docs/PLAN-poster-types.md`, commit'ler
+`3eb1fde` … `e5b3752`; 4 tip, sıklık, haftalık takvim, Poster Hunisi). Analytics
+insights Commit #1-8 canlıda (`docs/PLAN-analytics-insights.md`). Bu projede ayrı
+deploy yok: `/var/www/qr-menu` doğrudan serve ediliyor, her commit/dosya değişikliği
+anında canlıda (frontend için `npm run build`; DB migration'ları ayrı manuel adım;
+yeni route/config sonrası `route:cache`/`config:cache` yenilenmeli).
 
 **Kalıcı kural (tech_stack.md'de):** ayrı dev/prod DB yok — `qr_menu_db` =
 production. `tinker`/`psql`/migration öncesi bağlı DB açıkça teyit edilir,
-migration öncesi yedek alınır. (2026-09-15'te bu kuralın ihlali production'ı
-bozmuştu, bkz. decisions.md.)
+migration öncesi yedek alınır. Testi `APP_CONFIG_CACHE=/nonexistent/c.php
+APP_ROUTES_CACHE=/nonexistent/r.php APP_EVENTS_CACHE=/nonexistent/e.php php artisan test`
+ile koş (cache'i silme). (2026-09-15'te bu kuralın ihlali production'ı bozmuştu.)
 
 ## Sırada / Next
-1. **Gerçek poster oluşturup telefondan bakmak** — canlıdaki tek poster ("Test",
-   `photo` tipi) şu an pasif. Story/şipşak/fotoğraf, sıklık ve takvim gerçek
-   cihazda (dokunma, kaydırma hissi) henüz denenmedi; takvim ve tek slaytlı
-   story/şipşak tarayıcıda görsel test edilmedi (yalnızca mantık/admin testleri).
-2. Kullanıcının bekleyen işlerini (şube bazlı poster, tütün uyarısı) commitlemesi;
-   `ProductCreateTest` düzeltmesi. Şube bazlı poster gelince: `PosterFunnelTable`
-   şube filtresi ile uyumu ve plan §7-3 güncellemesi.
-3. **Olası genişlemeler (istenirse):** günlere göre farklı saat aralığı (şimdi tek
-   aralık; iki ayrı poster ile çözülür), fotoğraf tipinde link/CTA, Story'de
-   arkada menünün görünmesi.
-4. **Analytics insights Commit #9** (§9, son adım) — 2-3 gün gözlem + §8 tam
-   sıfırlama (TRUNCATE CASCADE, `guest_messages`+`song_requests` korunur).
-   **Otomatik/loop içinde çalıştırılmayacak** — kullanıcı kendisi "sıfırla" demeli.
-   (Not: poster olayları `interactions`'ta; sıfırlama onları da siler.)
-5. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması
-   (login gerektiği için Claude yapamıyor; Poster Hunisi de orada).
-6. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir — ayrı karar.
-7. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de doğrulandı).
-8. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
-9. Devreden eski sorular: kampanya çakışma kuralı, `CampaignType::COLLECTIVE`'in
-   README'de eksik olması, `prompt_patterns.md`'deki boş bölüm.
+1. **Çerez onayı akışını tarayıcıda/telefonda elle denemek** — banner görünümü, Kabul
+   sonrası yenileme, Reddet sonrası yeniden sorma, oy/beğeni/2 mesaj limiti onaysızken
+   çalışıyor mu, `/gizlilik` mobilde okunuyor mu. Yalnızca otomatik testler koştu.
+2. **Çerez/poster/analitik işlerini commitlemek** — yukarıdaki karışık ağaçtan
+   yalnızca bu oturumun dosyalarını ayrı commit'e almak; kullanıcının ve şarkı oyu
+   işlerini karıştırmadan. Önce `ProductCreateTest` düzeltmesi (HEAD'de kırık).
+3. **/gizlilik metnini avukat/KVKK danışmanına okutmak**; saklama süreleri
+   (180/90/15 gün, 6 ay) değişirse sayfayı güncellemek.
+4. **Kabul'da sayfa yenilemesini kaldırmak (opsiyonel):** yenilemesiz akış için
+   endpoint + `useTracking` yeniden tetikleme + test gerekir; kullanıcıya soruldu,
+   cevaplanmadı — şimdilik yenileme duruyor.
+5. **Gerçek poster oluşturup telefondan bakmak** — story/şipşak/fotoğraf, sıklık ve
+   takvim gerçek cihazda denenmedi; başlıksız şipşak kartı da görsel test edilmedi.
+6. Kullanıcının bekleyen işleri (şube bazlı poster, tütün uyarısı) commitlenince:
+   `PosterFunnelTable` şube filtresi ile uyumu, plan §7-3 güncellemesi.
+7. **Olası genişlemeler (istenirse):** günlere göre farklı saat aralığı, fotoğraf
+   tipinde link/CTA, Story'de arkada menü.
+8. **Analytics insights Commit #9** — 2-3 gün gözlem + §8 tam sıfırlama (TRUNCATE
+   CASCADE, `guest_messages`+`song_requests` korunur). **Otomatik/loop içinde
+   çalıştırılmayacak** — kullanıcı kendisi "sıfırla" demeli. (Not: poster olayları
+   ve artık anonim visitor'lar da `interactions`/`visitors`'ta; sıfırlama onları da siler.)
+9. `/admin/analytics` ve `/admin/behavior` sayfalarının gözle doğrulanması (login
+   gerektiği için Claude yapamıyor) — onaysız trafik anonim akınca sayılar (özellikle
+   "Tekil Ziyaretçi", dönen ziyaretçi) değişecek, yorumlanırken akılda tutulmalı.
+10. Parmak izi 32 bit basit hash; aynı model iPhone'lar çakışabilir (artık yalnızca
+    onaylılarda çalışıyor) — ayrı karar.
+11. **Floyd'da gerçek Spotify sıraya ekleme testi** yapılmadı (Görükle'de doğrulandı).
+12. **Adminlere yönerge**: Telegram grubu kullanım açıklaması henüz yazılmadı.
+13. Devreden eski sorular: kampanya çakışma kuralı, `CampaignType::COLLECTIVE`'in
+    README'de eksik olması, `prompt_patterns.md`'deki boş bölüm.
 
 ## Açık Sorular / Blockers
 - **Telegram grubundan şarkı isteği alınsın mı?** Karara bağlanmadı.
+- **Reddet'te her yüklemede yeniden sorma** kullanıcı kararı; KVKK/GDPR açısından
+  "rızayı yıpratma" riski taşıdığı belirtildi (kullanıcı yine de istedi). Şikâyet
+  gelirse ilk gözden geçirilecek yer.
 - **Sunucuda eski Claude oturumları** RAM tutuyor — kullanıcı şimdilik kapatmak istemedi.
 - Repo dışı kurulum (`qr-menu-queue.service`, `qr-menu-telegram.service`,
   `.env`'deki `GEMINI_*`/`TELEGRAM_*`) git'te değil, sunucu yeniden kurulursa elle

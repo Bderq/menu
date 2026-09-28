@@ -70,6 +70,20 @@ Related but separate: `/var/www/spotify-agent` (music.crashtheroof.com) is
 an independent Laravel app that schedules Spotify playback per location.
 qr-menu does **not** call it — see decisions.md 2026-09-15.
 
+## Laravel cache'leri canlıda AÇIK (2026-09-21)
+
+`APP_ENV=production`; `bootstrap/cache/{config,routes-v7,events}.php` mevcut.
+- **Yeni route/config ekleyince** canlıda `php artisan route:cache` / `config:cache`
+  yenile, yoksa yeni route 404 verir (bkz. `/gizlilik` olayı, decisions.md 2026-09-21).
+- **Testi cache'i silmeden koş** — config cache prod DB'yi gösterir, `TestCase` koruması
+  reddeder: `APP_CONFIG_CACHE=/nonexistent/c.php APP_ROUTES_CACHE=/nonexistent/r.php
+  APP_EVENTS_CACHE=/nonexistent/e.php php artisan test`. (`config:clear` yapılırsa
+  `config:cache` ile geri kurmayı unutma.)
+- `qr_consent` çerezi `encryptCookies(except:)` listesinde (JS düz yazar); testte
+  `withUnencryptedCookie` kullan.
+- Canlı `visits.visitor_id` üzerinde FK **yok** (restore sonrası), test DB'de var —
+  şema varsayan migration'lar canlı şemayı (`pg_constraint`) kontrol etmeli.
+
 ## Frontend doğrulama notları (2026-09-19)
 
 - `public/build` **git'te değil** (`.gitignore`); `npm run build` çalıştırınca canlı

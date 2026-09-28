@@ -598,3 +598,101 @@
   (3) `pkill -f "php -S …"` kendi kabuğunu da öldürür — PID'i `/proc/*/cmdline` ile bul.
 - **Affects:** yok (süreç bilgisi)
 - **Supersedes:** none
+
+### 2026-09-21 Decision: Çerez onayı — fonksiyonel ID ile analitik ayrıldı; onaysız = anonim günlük hash (15 gün)
+- **Context:** Kullanıcı "cookie var, insanlara anlaşma imzalatmamız gerekiyor mu?" diye
+  sordu. Kod incelendi: `qr_menu_visitor_id` çerezi + canvas parmak izi onaysız
+  set ediliyor; parmak izi yalnızca **kimlik kurtarma** (çerez silinince eski
+  visitor'a geri bağlama) için, asıl kimlik `TrackVisitor` middleware'indeki çerez
+  UUID'si. Oy/anket/review/mesaj limiti aynı `visitors` satırına bağlı.
+- **Chose:** Çerezin rolü ikiye bölündü. **Fonksiyonel ID** (çerez → `visitors`) her
+  zaman set edilir, yalnızca oy/beğeni/anket/mesaj limiti içindir, onay istemez.
+  **Analitik** yalnızca `qr_consent=1` varsa fonksiyonel visitor'a bağlanır (IP/UA,
+  parmak izi, dönen ziyaretçi); yoksa ziyaret, günlük tuzlu hash'ten türeyen anonim
+  `visitors` satırına (`is_anonymous`) bağlanır — IP/UA/parmak izi saklanmaz. Anonim
+  satırlar **15 gün** sonra silinir (kullanıcı 90 önerisine "15 gün olsun" dedi;
+  ziyaret/interaction kayıtları 90 günlük normal süreyle kalır — yorum A). Mevcut
+  `visits`/`interactions` tabloları yeniden kullanıldı → dashboard'lar yeniden
+  yazılmadı; yalnızca "dönen" mantığı anonimleri dışarıda tutar.
+- **Kullanıcının yönlendirmeleri:** (1) "Hepsini zorunlu tutsam, Reddet olmasa?" →
+  etiketle çözülmediği açıklandı (analitik/parmak izi zorunlu sayılmaz), kullanıcı
+  hibrit yolu kabul etti. (2) Reddedenlerin verisini almaya devam etmek risk olarak
+  anlatıldı, seçilmedi. (3) **"Reddet derse sayfa yenilenince yine soralım"** —
+  "rızayı yıpratma" riski belirtildikten sonra kullanıcı bunu istedi; Reddet
+  **kaydedilmiyor**, yalnızca Kabul kalıcı. (4) Banner metni kısaltıldı: "Menünün tüm
+  özelliklerinden faydalanmak için çerezleri kabul edin. Detaylar" (uzun açıklama
+  yalnızca `/gizlilik`'te). (5) Kabul'da sayfa yenilemesi sorulunca yenilemesiz seçenek
+  önerildi, **cevaplanmadı** — mevcut hâl (yenileme) duruyor.
+- **Bedeli (bilinçli kabul):** Google review popup'ı ve anket yalnızca onaylılara
+  çıkar (geçmiş ziyaret koşulu); "Tekil Ziyaretçi" çok günlük aralıkta şişer.
+- **Affects:** `TrackVisitor.php`, `TrackingController.php` (`fingerprint` 204),
+  `bootstrap/app.php` (`encryptCookies(except: [qr_consent])`), `config/analytics.php`,
+  `PruneAnalytics.php`, `ReturningVisitorStat.php`, `VisitorSourcesTable.php`,
+  `ConsentBanner.jsx`, `useTracking.js`, `Menu/Index.jsx`, `privacy.blade.php`,
+  migration `2026_09_21_100000_add_is_anonymous_to_visitors_table`, business_logic.md →
+  "Ziyaretçi takibi ve çerez onayı"
+- **Supersedes:** none (2026-09-15 "Sesverin limiti ziyaretçi çerezinde" hâlâ geçerli —
+  o çerez artık "fonksiyonel ID"; çerezsiz düşüş yine IP'ye)
+
+### 2026-09-21 Decision: /gizlilik sayfası sabit veri sorumlusu bilgileriyle
+- **Chose:** Tek genel sayfa (`Route::view('/gizlilik','privacy')`, `TrackVisitor`
+  dışında, `/{store_slug}` catch-all'ından önce). İki veri sorumlusu (Görükle → Crash
+  Turizm…; Floyd → Kot Kafe…) ve e-posta sabit yazıldı (kullanıcı "bilgileri sabit yaz"
+  dedi); saklama süreleri koddaki gerçek değerlerden (180/90/15 gün, 6 ay).
+- **Why:** "Hiç eklemesem?" sorusuna: KVKK'da aydınlatma metninin yokluğu başlı başına
+  ihlal (md. 18), "silmemi isteseydi silerdim" savunması geçmez; banner tek başına
+  bilgilendirilmiş rıza sağlamaz.
+- **Açık:** Metin bir avukat/KVKK danışmanına **okutulmadı**; süreler değişirse sayfa da
+  güncellenmeli. Başka oturum sayfaya şarkı 👍/👎 oyunu ekledi (diskteki değişiklik).
+- **Affects:** `resources/views/privacy.blade.php`, `routes/web.php`,
+  `tests/Feature/PrivacyPageTest.php`
+- **Supersedes:** none
+
+### 2026-09-21 Fix: Canlı DB'de `visits.visitor_id` FK'sı yok → migration ilk denemede FAIL
+- **Symptom:** `migrate --force` `constraint "visits_visitor_id_foreign" of relation
+  "visits" does not exist` ile düştü. Bu sırada **kod canlıydı** (deploy adımı yok) ve
+  `is_anonymous` kolonunu sorguluyordu → migration bitene kadar menü hatası riski.
+- **Root cause:** Test/migration zincirinde FK var (`constrained()->cascadeOnDelete()`),
+  ama 2026-09-15 restore olayından sonra canlı `visits` tablosunda `visitor_id` üzerinde
+  FK yok (yalnızca `store_id`/`table_id` FK'leri var). Postgres DDL transaction'da
+  olduğu için hata sonrası kolon eklenmemişti (doğrulandı, kısmi durum yok).
+- **Fix:** Migration `Schema::getForeignKeys('visits')` ile FK'nın varlığına bakar,
+  varsa düşürüp `nullOnDelete` ile geri koyar, yoksa eklemez; kolonu nullable yapar.
+  Prune artık FK'nın `ON DELETE SET NULL`'üne güvenmez: anonim visitor'ları silmeden
+  önce bağlı `visits.visitor_id`'yi kendisi NULL'lar.
+- **Ders:** Şema varsayımı yapan migration'ları canlıda çalıştırmadan önce canlı şemayı
+  (`pg_constraint`) kontrol et; test DB canlı şemayla birebir aynı olmayabilir.
+- **Affects:** `2026_09_21_100000_add_is_anonymous_to_visitors_table.php`, `PruneAnalytics.php`
+- **Supersedes:** none
+
+### 2026-09-21 Gotcha: Cache'ler test ve yeni route'u bozdu; `config:clear` yerine env yöntemi kullanılmalıydı
+- **Symptom:** (1) `/gizlilik` testte 404 — route cache yeni route'u görmüyordu.
+  (2) Sonra `php artisan test` `TestCase` korumasıyla "Refusing to run tests against
+  database qr_menu_db" hatası verdi — `bootstrap/cache/config.php` prod DB'yi
+  gösteriyordu (koruma tam da bunu yakaladı, veri silinmedi).
+- **Ne yapıldı:** `route:cache` yenilendi; `config:clear` ile test koşuldu, sonra
+  `config:cache` geri kuruldu (`APP_ENV=production`). Kısa süre config cache'siz kalındı.
+- **Doğrusu (2026-09-15 kaydı):** cache'i silmeden `APP_CONFIG_CACHE=/nonexistent/c.php
+  APP_ROUTES_CACHE=/nonexistent/r.php APP_EVENTS_CACHE=/nonexistent/e.php php artisan test`.
+  Ayrıca yeni route/config ekleyen her değişiklikten sonra canlıda `route:cache`/
+  `config:cache` yenilenmeli, yoksa yeni route 404 verir.
+- **Test gotcha'sı:** `qr_consent` şifrelenmeyen çerez; testlerde `withCookie` DEĞİL
+  `withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE,'1')` kullanılır. Onaylı akışı
+  test eden her `TrackVisitor` testi bunu ilk istekte de göndermeli (yoksa ziyaret
+  anonim açılır, ikinci istekte onaylı visitor'a geçince ikinci ziyaret oluşur).
+- **Affects:** tests/Feature/{TrackVisitorMiddlewareTest,TrackingHitValidationTest,
+  GoogleReviewInteractionTest,GuestMessageTableLinkTest}.php
+
+### 2026-09-22 Decision: Poster slayt "Ana Başlık"ı `snapshot` ve `photo`'da opsiyonel
+- **Chose:** `PosterResource` slayt başlığı yalnızca `welcome`/`story`'de zorunlu.
+  Boş bırakılınca `photo`'da posterin admin adı (yalnızca alt metin), `snapshot`'ta
+  boş string saklanır; `SnapshotStack.jsx` başlığı yalnızca doluysa çizer. Repeater
+  satır etiketi boş başlıkta "Fotoğraf".
+- **Why:** Kullanıcı "şipşak yığında ana başlık yazmak zorunda olmamalıyım" dedi. Yalnızca
+  `required()` kaldırmak yetmezdi: mevcut `dehydrateStateUsing` boşu posterin admin-only
+  "Poster Adı"na düşürüyordu; şipşak kartı başlığı ekranda çizdiği için bu iç ad
+  müşteriye görünecekti (yakalandı, düzeltildi). `poster_slides.title` NOT NULL olduğu
+  için NULL değil boş string seçildi.
+- **Doğrulama:** 109 test geçti; tarayıcıda/telefonda **görsel olarak denenmedi**.
+- **Affects:** `PosterResource.php`, `Posters/SnapshotStack.jsx`, business_logic.md → Poster sistemi
+- **Supersedes:** none
