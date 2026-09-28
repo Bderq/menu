@@ -106,7 +106,9 @@ export default function SnapshotStack({ poster, accent, onSlide, onClose }) {
                                             {slide.badge_text}
                                         </span>
                                     )}
-                                    <h2 className="font-heading text-2xl sm:text-3xl uppercase leading-[0.92] mb-1.5">{slide.title}</h2>
+                                    {slide.title && (
+                                        <h2 className="font-heading text-2xl sm:text-3xl uppercase leading-[0.92] mb-1.5">{slide.title}</h2>
+                                    )}
                                     {slide.body && <p className="text-xs leading-snug text-black/70 max-w-[32ch]">{slide.body}</p>}
                                     {slide.cta_text && d === 0 && (
                                         <a

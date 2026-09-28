@@ -94,16 +94,22 @@ class PosterResource extends Resource
                             ->addActionLabel('Slayt ekle')
                             ->minItems(1)
                             ->maxItems(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME ? 1 : 6)
-                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? 'Fotoğraf')
+                            ->itemLabel(fn (array $state): ?string => filled($state['title'] ?? null) ? $state['title'] : 'Fotoğraf')
                             ->schema([
                                 // Photo-only slides have no text, but the column is NOT NULL: fall back
                                 // to the poster's admin name (also used as the image's alt text).
                                 TextInput::make('title')
                                     ->label('Ana Başlık')
-                                    ->required(fn (Get $get) => $get('../../type') !== Poster::TYPE_PHOTO)
+                                    ->required(fn (Get $get) => ! in_array($get('../../type'), [Poster::TYPE_PHOTO, Poster::TYPE_SNAPSHOT], true))
                                     ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO)
                                     ->dehydratedWhenHidden()
-                                    ->dehydrateStateUsing(fn ($state, Get $get) => filled($state) ? $state : ($get('../../title') ?: 'Fotoğraf'))
+                                    // Photo slides never show the title (only used for image alt text),
+                                    // so blank falls back to the admin-only poster name there. Snapshot
+                                    // slides DO render this as a heading, so a blank stays blank instead
+                                    // of leaking the admin-only "Poster Adı" onto the card.
+                                    ->dehydrateStateUsing(fn ($state, Get $get) => filled($state)
+                                        ? $state
+                                        : ($get('../../type') === Poster::TYPE_PHOTO ? ($get('../../title') ?: 'Fotoğraf') : ''))
                                     ->maxLength(80),
                                 TextInput::make('badge_text')
                                     ->label('Rozet Metni')
