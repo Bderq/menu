@@ -11,7 +11,8 @@ class CampaignItem extends Model
         'product_id',
         'store_product_portion_id',
         'price_override',
-        'is_optional'
+        'is_optional',
+        'sort',
     ];
 
     public function campaign()

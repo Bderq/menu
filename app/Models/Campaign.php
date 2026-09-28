@@ -34,7 +34,7 @@ class Campaign extends Model
 
     public function items(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(CampaignItem::class);
+        return $this->hasMany(CampaignItem::class)->orderBy('sort');
     }
 
     public function schedules(): \Illuminate\Database\Eloquent\Relations\HasMany

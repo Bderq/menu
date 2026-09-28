@@ -205,6 +205,9 @@ class CampaignResource extends Resource
                             ->required(),
                         Repeater::make('items')
                             ->relationship()
+                            ->orderColumn('sort')
+                            ->reorderable()
+                            ->reorderableWithButtons()
                             ->schema([
                                 Grid::make(4)
                                     ->schema([
