@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\TrackVisitor;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -67,6 +68,11 @@ class TrackingController extends Controller
 
     public function fingerprint(Request $request)
     {
+        // Fingerprinting is analytics: without consent nothing is read or stored.
+        if ($request->cookie(TrackVisitor::CONSENT_COOKIE) !== '1') {
+            return response()->noContent();
+        }
+
         $visitorId = $request->input('tracking_visitor_id');
         $hash = $request->input('hash');
 

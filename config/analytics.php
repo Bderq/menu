@@ -24,6 +24,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Anonymous visitor retention
+    |--------------------------------------------------------------------------
+    | Visitors who declined consent get a per-day hashed identity. The row is
+    | deleted after this many days (their visits stay, detached from any visitor).
+    */
+    'anonymous_visitor_days' => 15,
+
+    /*
+    |--------------------------------------------------------------------------
     | Interaction targets accepted by POST /tracking/hit
     |--------------------------------------------------------------------------
     */

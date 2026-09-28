@@ -34,14 +34,15 @@ class GuestMessageTableLinkTest extends TestCase
 
         // Load the menu through the table's QR link first, exactly like a real
         // scan would, so TrackVisitor attaches table_id to the visit.
-        $this->withHeader('User-Agent', self::UA)
+        $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')
+            ->withHeader('User-Agent', self::UA)
             ->withCredentials()
             ->get("/{$store->slug}?masa={$table->qr_token}")
             ->assertOk();
 
         $visitorUuid = Visitor::first()->uuid;
 
-        $response = $this->withCookie(TrackVisitor::COOKIE, $visitorUuid)
+        $response = $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withCookie(TrackVisitor::COOKIE, $visitorUuid)
             ->withHeader('User-Agent', self::UA)
             ->withCredentials()
             ->postJson("/api/{$store->slug}/message", ['content' => 'Massive Attack çalar mısınız?'])

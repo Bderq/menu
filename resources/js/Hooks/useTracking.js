@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
+import { hasAnalyticsConsent } from '@/Components/ConsentBanner';
 
 /**
  * Custom Hook for Anonymous Visitor & Interaction Tracking
@@ -91,12 +92,14 @@ export const useTracking = (activeCategory, activeProduct) => {
     }, [trackEvent]);
 
     useEffect(() => {
-        // 1. Initial Fingerprint Sync
-        const hash = generateFingerprint();
+        // 1. Initial Fingerprint Sync — only with analytics consent; without it
+        // the fingerprint is neither computed nor sent (the server ignores it too).
+        const consented = hasAnalyticsConsent();
+        const hash = consented ? generateFingerprint() : null;
         const visitorId = document.cookie.match(/qr_menu_visitor_id=([^;]+)/)?.[1];
-        
+
         // Wait a bit for the middleware to set the cookie if it's the first visit
-        setTimeout(() => {
+        const fingerprintTimer = consented && setTimeout(() => {
             axios.post('/tracking/fingerprint', {
                 hash: hash,
                 tracking_uuid: visitorId // Helper for backend
@@ -124,6 +127,7 @@ export const useTracking = (activeCategory, activeProduct) => {
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
+            if (fingerprintTimer) clearTimeout(fingerprintTimer);
             if (heartbeatInterval.current) clearInterval(heartbeatInterval.current);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };

@@ -5,6 +5,10 @@ use App\Http\Controllers\GuestMessageController;
 use App\Http\Controllers\PollController;
 use Illuminate\Support\Facades\Route;
 
+// Must be registered before the /{store_slug} catch-all below, and stays outside
+// TrackVisitor: reading the privacy notice must not itself open a visit.
+Route::view('/gizlilik', 'privacy')->name('privacy');
+
 Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function () {
     // 10s polling — must not touch visitor/visit tracking on every tick
     Route::get('/api/{store_slug}/now-playing', [MenuController::class, 'nowPlaying'])

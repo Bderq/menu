@@ -34,6 +34,7 @@ class VisitorSourcesTable extends BaseWidget
                             ->selectRaw(
                                 'count(*) filter (where exists ('.
                                 'select 1 from visits v2 where v2.visitor_id = visits.visitor_id and v2.id < visits.id'.
+                                ' and not exists (select 1 from visitors vv where vv.id = visits.visitor_id and vv.is_anonymous)'.
                                 ')) as returning_count'
                             )
                             ->whereBetween('started_at', [$range->from, $range->to])

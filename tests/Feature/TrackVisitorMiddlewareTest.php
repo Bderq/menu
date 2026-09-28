@@ -49,7 +49,8 @@ class TrackVisitorMiddlewareTest extends TestCase
     {
         $store = $this->store();
 
-        $response = $this->withHeader('User-Agent', self::UA)
+        $response = $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')
+            ->withHeader('User-Agent', self::UA)
             ->withHeader('Referer', 'https://l.instagram.com/')
             ->get('/gorukle?utm_source=insta');
 
@@ -66,10 +67,10 @@ class TrackVisitorMiddlewareTest extends TestCase
     public function test_same_cookie_within_session_window_reuses_visit(): void
     {
         $this->store();
-        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle');
+        $first = $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withHeader('User-Agent', self::UA)->get('/gorukle');
         $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
 
-        $this->withCookie(TrackVisitor::COOKIE, $uuid)
+        $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withCookie(TrackVisitor::COOKIE, $uuid)
             ->withHeader('User-Agent', self::UA)
             ->get('/gorukle');
 
@@ -93,13 +94,13 @@ class TrackVisitorMiddlewareTest extends TestCase
         $a3 = StoreTable::create(['store_id' => $store->id, 'name' => 'A3', 'qr_token' => 'tok-a3']);
         $a8 = StoreTable::create(['store_id' => $store->id, 'name' => 'A8', 'qr_token' => 'tok-a8']);
 
-        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle?masa=tok-a3');
+        $first = $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withHeader('User-Agent', self::UA)->get('/gorukle?masa=tok-a3');
         $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
         $this->assertDatabaseHas('visits', ['store_id' => $store->id, 'table_id' => $a3->id]);
 
         // Same person, same live session (no cookie change), scans a second
         // table — they've physically moved, the visit should follow them.
-        $this->withCookie(TrackVisitor::COOKIE, $uuid)
+        $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withCookie(TrackVisitor::COOKIE, $uuid)
             ->withHeader('User-Agent', self::UA)
             ->get('/gorukle?masa=tok-a8')
             ->assertOk();
@@ -115,12 +116,92 @@ class TrackVisitorMiddlewareTest extends TestCase
         $visitor = Visitor::create(['uuid' => '0c4a6b2e-1d2f-4c3b-9a8e-123456789abc', 'last_seen_at' => now()]);
         Visit::create(['visitor_id' => $visitor->id, 'store_id' => $store->id, 'started_at' => now()->subHours(2)]);
 
-        $this->withCookie(TrackVisitor::COOKIE, '0c4a6b2e-1d2f-4c3b-9a8e-123456789abc')
+        $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withCookie(TrackVisitor::COOKIE, '0c4a6b2e-1d2f-4c3b-9a8e-123456789abc')
             ->withHeader('User-Agent', self::UA)
             ->withCredentials()->postJson('/tracking/hit', ['type' => 'click', 'model' => 'Product', 'id' => 1])
             ->assertStatus(400);
 
         $this->assertDatabaseCount('visits', 1);
         $this->assertDatabaseCount('interactions', 0);
+    }
+
+    public function test_without_consent_visit_hangs_off_an_anonymous_visitor_with_no_identifying_data(): void
+    {
+        $store = $this->store();
+
+        $this->withHeader('User-Agent', self::UA)->get('/gorukle')
+            ->assertOk()->assertCookie(TrackVisitor::COOKIE);
+
+        // Functional visitor (cookie) + one anonymous daily visitor.
+        $this->assertDatabaseCount('visitors', 2);
+        $functional = Visitor::where('is_anonymous', false)->first();
+        $anonymous = Visitor::where('is_anonymous', true)->first();
+
+        $this->assertNull($functional->ip_address);
+        $this->assertNull($functional->user_agent);
+        $this->assertNull($anonymous->ip_address);
+        $this->assertNull($anonymous->user_agent);
+        $this->assertNull($anonymous->fingerprint_hash);
+
+        $visit = Visit::first();
+        $this->assertSame($anonymous->id, $visit->visitor_id);
+        $this->assertSame($store->id, $visit->store_id);
+        $this->assertNull($visit->ip_address);
+        $this->assertNull($visit->user_agent);
+    }
+
+    public function test_without_consent_same_guest_reuses_the_anonymous_visitor_and_visit(): void
+    {
+        $this->store();
+
+        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle');
+        $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
+
+        $this->withCookie(TrackVisitor::COOKIE, $uuid)->withHeader('User-Agent', self::UA)->get('/gorukle');
+
+        $this->assertDatabaseCount('visitors', 2);
+        $this->assertDatabaseCount('visits', 1);
+    }
+
+    public function test_without_consent_tracking_hits_still_count_on_the_anonymous_visit(): void
+    {
+        $this->store();
+
+        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle');
+        $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
+
+        $this->withCookie(TrackVisitor::COOKIE, $uuid)->withHeader('User-Agent', self::UA)
+            ->withCredentials()->postJson('/tracking/hit', ['type' => 'tab', 'meta' => ['tab' => 'food']])
+            ->assertOk();
+
+        $this->assertDatabaseCount('interactions', 1);
+    }
+
+    public function test_fingerprint_is_ignored_without_consent(): void
+    {
+        $this->store();
+
+        $first = $this->withHeader('User-Agent', self::UA)->get('/gorukle');
+        $uuid = $first->getCookie(TrackVisitor::COOKIE)->getValue();
+
+        $this->withCookie(TrackVisitor::COOKIE, $uuid)->withHeader('User-Agent', self::UA)
+            ->withCredentials()->postJson('/tracking/fingerprint', ['hash' => 'abc123'])
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('visitors', ['fingerprint_hash' => 'abc123']);
+    }
+
+    public function test_prune_removes_old_anonymous_visitors_but_keeps_their_visits(): void
+    {
+        $store = $this->store();
+        $old = Visitor::create(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'is_anonymous' => true, 'last_seen_at' => now()->subDays(16)]);
+        $fresh = Visitor::create(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'is_anonymous' => true, 'last_seen_at' => now()->subDays(3)]);
+        $visit = Visit::create(['visitor_id' => $old->id, 'store_id' => $store->id, 'started_at' => now()->subDays(16)]);
+
+        $this->artisan('analytics:prune')->assertSuccessful();
+
+        $this->assertDatabaseMissing('visitors', ['id' => $old->id]);
+        $this->assertDatabaseHas('visitors', ['id' => $fresh->id]);
+        $this->assertDatabaseHas('visits', ['id' => $visit->id, 'visitor_id' => null]);
     }
 }

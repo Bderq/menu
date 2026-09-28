@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
 
+        // Written by the consent banner in plain JS, so Laravel must not try to decrypt it.
+        $middleware->encryptCookies(except: [\App\Http\Middleware\TrackVisitor::CONSENT_COOKIE]);
+
         $middleware->validateCsrfTokens(except: [
             'api/*/review-interaction',
             'api/*/review-interaction/*',

@@ -5,6 +5,7 @@ import * as LucideIcons from 'lucide-react';
 
 import MenuInteractionDrawer from '@/Components/MenuInteractionDrawer';
 import NowPlayingPeek from '@/Components/NowPlayingPeek';
+import ConsentBanner from '@/Components/ConsentBanner';
 
 import DefaultCampaignCard from '@/Components/Campaigns/DefaultCampaignCard';
 import PollPopup from '@/Components/Polls/PollPopup';
@@ -938,6 +939,8 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 isDrawerOpen={isDrawerOpen}
                 onMusicStatusChange={setHasMusicPlaying}
             />
+
+            <ConsentBanner />
 
             <PosterHost poster={activePoster} accent={store?.theme_color || undefined} onOpenChange={setIsPosterOpen} trackEvent={trackEvent} trackEventBeacon={trackEventBeacon} />
             <PollPopup storeSlug={store?.slug} visitorId={visitorId} suppressed={isPosterOpen} />

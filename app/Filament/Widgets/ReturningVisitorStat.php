@@ -27,6 +27,9 @@ class ReturningVisitorStat extends StatsOverviewWidget
         $visitorDays = DB::table('visits')
             ->whereBetween('started_at', [$range->from, $range->to])
             ->when($range->storeId, fn ($q) => $q->where('store_id', $range->storeId))
+            // Guests without consent hash to a new anonymous visitor every day: they can't "return".
+            ->whereNotNull('visitor_id')
+            ->whereNotIn('visitor_id', DB::table('visitors')->where('is_anonymous', true)->select('id'))
             ->selectRaw('visitor_id')
             ->selectRaw("date(started_at - interval '6 hours') as business_date")
             ->distinct()

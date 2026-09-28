@@ -27,7 +27,7 @@ class GoogleReviewInteractionTest extends TestCase
 
     private function asVisitor()
     {
-        return $this->withCookie(TrackVisitor::COOKIE, '7f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f')
+        return $this->withUnencryptedCookie(TrackVisitor::CONSENT_COOKIE, '1')->withCookie(TrackVisitor::COOKIE, '7f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f')
             ->withHeader('User-Agent', self::UA)
             ->withCredentials();
     }
