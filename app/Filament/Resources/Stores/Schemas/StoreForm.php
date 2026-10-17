@@ -19,6 +19,10 @@ class StoreForm
                 \Filament\Forms\Components\ColorPicker::make('theme_color')
                     ->required()
                     ->default('#ffb000'),
+                \Filament\Forms\Components\Toggle::make('show_tobacco_notice')
+                    ->label('Tütün mamülleri şeridi')
+                    ->helperText('Menünün altında "Tütün Mamülleri Parakende Satış Fiyatı Üzerinden Satılmaktadır." yazısı akar.')
+                    ->default(false),
                 \Filament\Schemas\Components\Section::make('Spotify Integration')
                     ->description('Enter Spotify API credentials for this specific branch.')
                     ->schema([

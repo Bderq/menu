@@ -87,3 +87,16 @@
     background-image: url("https://www.transparenttextures.com/patterns/pinstriped-suit.png");
     opacity: 0.05;
 }
+/* Tütün mamülleri şeridi: iki kopyalı içerik, -50% = dikişsiz döngü */
+@keyframes tobacco-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.tobacco-marquee {
+    animation: tobacco-marquee 70s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tobacco-marquee { animation-duration: 200s; }
+}
