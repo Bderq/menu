@@ -33,6 +33,7 @@ class ProductsTable
                     ->rules(['required', 'max:255']),
 
                 TextColumn::make('category.name')
+                    ->placeholder('Kategorisiz')
                     ->label('Kategori')
                     ->badge()
                     ->color('gray')

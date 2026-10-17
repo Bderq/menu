@@ -29,6 +29,11 @@ class ListProducts extends ListRecords
                 ->query(fn ($query) => $query->where('category_id', $category->id));
         }
 
+        $tabs['kategorisiz'] = \Filament\Schemas\Components\Tabs\Tab::make('Kategorisiz')
+            ->badge(\App\Models\Product::whereNull('category_id')->count() ?: null)
+            ->badgeColor('danger')
+            ->query(fn ($query) => $query->whereNull('category_id'));
+
         return $tabs;
     }
 }

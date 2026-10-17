@@ -88,6 +88,7 @@ class StoreProducts extends ListRecords
                     ->wrap(),
 
                 TextColumn::make('category.name')
+                    ->placeholder('Kategorisiz')
                     ->label('Kategori')
                     ->description(fn ($record) => $record->category?->parent?->name ? "{$record->category->parent->name} >" : null)
                     ->toggleable()
@@ -213,6 +214,9 @@ class StoreProducts extends ListRecords
                     return $query->whereIn('category_id', $categoryIds);
                 });
         }
+
+        $tabs['kategorisiz'] = \Filament\Schemas\Components\Tabs\Tab::make('Kategorisiz')
+            ->query(fn ($query) => $query->whereNull('category_id'));
 
         return $tabs;
     }

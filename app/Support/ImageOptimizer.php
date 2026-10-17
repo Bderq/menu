@@ -7,6 +7,8 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ImageOptimizer
 {
+    private const MIN_QUALITY = 50;
+
     /**
      * Stores the untouched original alongside a resized WebP copy, and
      * returns the path to the optimized copy (what the app should display).
@@ -18,6 +20,7 @@ class ImageOptimizer
         int $targetWidth = 800,
         int $quality = 80,
         string $disk = 'public',
+        ?int $maxKb = null,
     ): string {
         $extension = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
 
@@ -51,6 +54,19 @@ class ImageOptimizer
         }
 
         imagewebp($image, $optimizedFullPath, $quality);
+
+        // Textured/noisy photos barely shrink at a fixed quality (a 1131px blue
+        // texture stayed at 241 KB at q80): step quality down until it fits the budget.
+        if ($maxKb !== null) {
+            clearstatcache(true, $optimizedFullPath);
+
+            while ($quality > self::MIN_QUALITY && filesize($optimizedFullPath) > $maxKb * 1024) {
+                $quality = max($quality - 6, self::MIN_QUALITY);
+                imagewebp($image, $optimizedFullPath, $quality);
+                clearstatcache(true, $optimizedFullPath);
+            }
+        }
+
         imagedestroy($image);
 
         return $optimizedPath;

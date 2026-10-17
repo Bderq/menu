@@ -74,13 +74,12 @@ class CampaignResource extends Resource
                             ->disk('public')
                             ->image()
                             ->directory('campaigns')
-                            ->maxSize(300)
-                            ->imageResizeMode('cover')
-                            ->imageResizeTargetWidth(800)
-                            ->getUploadedFileNameForStorageUsing(function ($file, $get) {
+                            ->maxSize(10240)
+                            ->saveUploadedFileUsing(function ($file, $get) {
                                 $name = $get('name') ? Str::slug($get('name')) : 'campaign-' . time();
-                                return $name . '.webp';
-                            }),
+                                return \App\Support\ImageOptimizer::store($file, 'campaigns', $name);
+                            })
+                            ->helperText('Orijinal saklanır, otomatik 800px WebP\'ye optimize edilir.'),
                         Toggle::make('is_active')
                             ->label('Kampanya Aktif')
                             ->default(true),

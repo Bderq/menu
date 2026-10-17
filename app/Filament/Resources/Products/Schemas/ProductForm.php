@@ -68,15 +68,13 @@ class ProductForm
                                     ->imageEditor()
                                     ->imageEditorAspectRatios(['1:1'])
                                     ->directory('products/thumbnails')
-                                    ->maxSize(300)
-                                    ->imageResizeMode('cover')
-                                    ->imageResizeTargetWidth(800)
-                                    ->getUploadedFileNameForStorageUsing(function ($file, $get) {
+                                    ->maxSize(10240)
+                                    ->saveUploadedFileUsing(function ($file, $get) {
                                         $name = $get('name') ? Str::slug($get('name')) : 'product-' . time();
-                                        return $name . '.webp';
+                                        return \App\Support\ImageOptimizer::store($file, 'products/thumbnails', $name);
                                     })
-                                    ->helperText('Menü listesinde görünecek kare görsel.'),
-                                
+                                    ->helperText('Menü listesinde görünecek kare görsel. Orijinal saklanır, otomatik 800px WebP\'ye optimize edilir.'),
+
                                 FileUpload::make('gallery')
                                     ->label('Ürün Galerisi (Kart Detay)')
                                     ->disk('public')
@@ -86,15 +84,13 @@ class ProductForm
                                     ->reorderable()
                                     ->imageEditor()
                                     ->directory('products/gallery')
-                                    ->maxSize(300)
-                                    ->imageResizeMode('cover')
-                                    ->imageResizeTargetWidth(800)
-                                    ->getUploadedFileNameForStorageUsing(function ($file, $get, $component) {
+                                    ->maxSize(10240)
+                                    ->saveUploadedFileUsing(function ($file, $get) {
                                         $name = $get('name') ? Str::slug($get('name')) : 'product-' . time();
-                                        // For multiple files, we need to append a unique index or time
-                                        return $name . '-gallery-' . time() . '-' . Str::random(4) . '.webp';
+                                        $unique = $name . '-gallery-' . time() . '-' . Str::random(4);
+                                        return \App\Support\ImageOptimizer::store($file, 'products/gallery', $unique);
                                     })
-                                    ->helperText('Ürün kartına tıklandığında görünecek detay görselleri.'),
+                                    ->helperText('Ürün kartına tıklandığında görünecek detay görselleri. Orijinal saklanır, otomatik 800px WebP\'ye optimize edilir.'),
                             ]),
                     ]),
 
