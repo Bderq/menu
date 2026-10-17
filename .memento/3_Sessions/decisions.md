@@ -696,3 +696,165 @@
 - **Doğrulama:** 109 test geçti; tarayıcıda/telefonda **görsel olarak denenmedi**.
 - **Affects:** `PosterResource.php`, `Posters/SnapshotStack.jsx`, business_logic.md → Poster sistemi
 - **Supersedes:** none
+
+### 2026-09-28 Fix (bulgu, kod düzeltmesi yok): Gemini API 503/timeout veriyor — hata bizim tarafta değil
+- **Symptom:** Kullanıcı "Spotify bağlantısı mı koptu, Telegram botu mu şarkı
+  önermeyi kesti, yoksa Gemini'de mi sorun var" diye sordu.
+- **Root cause:** Spotify (arama + now-playing çalışıyor, doğrulandı) ve
+  Telegram (`getMe` yanıt veriyor, `qr-menu-telegram` servisi ayakta, kuyrukta
+  bekleyen/başarısız iş yok) sağlıklı. Sorun Google Gemini
+  (`gemini-3.5-flash-lite`): 2026-09-28 ~19:59'dan beri sık `503 UNAVAILABLE
+  (high demand)` ve 30 sn timeout — ücretsiz kotada Google tarafı yoğunluk,
+  bizim hatamız değil. Gemini düşünce `SongRequestDetector` `null` dönüyor,
+  mesaj Telegram'a butonsuz düz metin olarak gidiyor (öneri "kesilmiş" gibi
+  görünüyor ama aslında algılama başarısız oluyor).
+- **Önerilen ama UYGULANMAYAN fix:** (1) Gemini hatasında kısa/emoji'siz
+  mesajı ham metinle Spotify'da arayıp yine buton göndermek (yedek yol),
+  (2) timeout 30→10 sn + 503'te bir kez retry.
+- **Affects:** current_task.md → Sırada #1; `app/Services/SongRequestDetector.php`
+- **Supersedes:** none
+
+### 2026-09-28 Decision: "Ses Ver" formu geçici olarak UI'dan kapatıldı; üyeliğe bağlanacak (tasarım açık)
+- **Context:** Kullanıcı "insanlar günde 2'den fazla yazabiliyor" dedi.
+  İncelendi: `RateLimiter::for('guest-message')` (çerez başına 2/gün + IP
+  başına 20/saat) canlı route'ta doğru çalışıyor — 4 art arda istekte 3. ve
+  4.'sü 429 döndü (hem çerezli hem çerezsiz senaryoda denendi). Son 30 günün
+  gerçek verisinde çerez/IP başına günde 2'yi aşan **hiçbir** kayıt yok.
+  Bugün 5 numaralı masadan aynı gece 5 ayrı ziyaretçi kimliği geldi (her
+  biri tam 2 mesaj, farklı fingerprint, farklı saatlerde doğmuş) — muhtemelen
+  aynı masadaki farklı telefonlar, tek kişinin çerezi silip tekrar yazdığına
+  dair kanıt yok. Açıklandı: limit çereze bağlı olduğu için biri çerezini
+  silip/gizli sekme açıp yeni "misafir" olarak 2 hak daha alabilir; sunucu bu
+  iki kimliğin aynı kişi olduğunu bilemez.
+- **Chose:** Kullanıcı ikna olmadı ve **kimliği çereze değil bir üyeliğe/hesaba
+  bağlama** yönünde ilerlemek istedi (tasarımı henüz yok, yeni sohbette
+  konuşulacak). O ara adım olarak Ses Ver formu UI'dan kapatıldı:
+  `MenuInteractionDrawer.jsx` → `const SES_VER_ENABLED = false;`. Sekme
+  görünür kalır (kullanıcı özellikle istedi — "sadece yazılamasın"), textarea
+  + gönder butonu disabled/gri, üstte samimi bir uyarı ("Yakında daha iyi
+  çalışacak. Biraz güncelleme yapmamız gerekiyor.", ilk taslak daha resmi/
+  büyük harfliydi, kullanıcı isteğiyle yumuşatıldı). Google review popup'ının
+  düşük puana yönlendirdiği "Ses Ver" sekmesi de aynı uyarıyı gösteriyor
+  (ayrıca ele alınmadı, popup akışı değiştirilmedi).
+- **Bilinçli eksik:** Sunucu tarafı `/api/{slug}/message` endpoint'i
+  KAPATILMADI — yalnızca UI'daki form devre dışı. Üyelik tasarımı netleşince
+  bu da gözden geçirilmeli.
+- **Affects:** current_task.md → Şu An + Sırada #0/#3;
+  `resources/js/Components/MenuInteractionDrawer.jsx`
+- **Supersedes:** none (2026-09-15 "Sesverin limiti ziyaretçi çerezinde"
+  kararı geçersiz kılınmadı, henüz üyelik tasarımı yok — o karar hâlâ
+  kod olarak duruyor, yalnızca form kapalı)
+
+### 2026-09-28 Decision: Kimliksiz üyelik — Google One Tap + rumuz (tasarım netleşti, kod yok)
+- **KISMEN SUPERSEDED → "2026-09-28 Üyelikte kimlik bilgisi saklanır (seçenek B)"** —
+  madde 2 (kimlik saklanmaz) ve 10 (güven metni) geçersiz; diğerleri geçerli.
+- **Amaç (kullanıcının sözleriyle):** İnsanlara "kendileri olabilecekleri bir alan"
+  sağlamak, güven kazanmak ve rumuzla aidiyet aşılamak. Mekânda zaten müdavim
+  kültürü var: bazı müşterilere isim takılıyor ve SambaPOS'ta masa yerine o
+  isimle adisyon açılıyor. Rumuz sistemi bu kültürün dijital hali.
+- **Chose:**
+  1. **Giriş: yalnızca Google One Tap** (sayfadan çıkmadan tek dokunuş; One Tap
+     çıkmazsa yedek "Google ile giriş" butonu). Socialite gerekmez, ID token
+     sunucuda doğrulanır. **Apple yok** (Developer hesabı yok, 99 $/yıl).
+     **Telefon/SMS sonra, ikinci seçenek olarak** eklenecek — tablo buna hazır tasarlanmalı.
+  2. **Kimlik saklanmaz:** Google'dan gelen ad/e-posta/fotoğraf DB'ye yazılmaz.
+     Yalnızca `sub`'ın HMAC'i saklanır (ayrı bir pepper; `app.key` değil, rotasyonda
+     eşleşme kırılmasın). Admin dahil kimse gerçek kimliği bilemez — bilinçli.
+  3. **Rumuz:** İlk girişten sonra seçilir, kutuda hazır rastgele öneri gelir.
+     **Tüm şubelerde benzersiz** (tek hesap; büyük/küçük harf duyarsız), 3-20
+     karakter, emoji/boşluk/Türkçe serbest; küfür + yasaklı kelime listesi
+     ("personel", "admin", mekân adları); günde en fazla 1 değişiklik.
+  4. **Müdavim rumuzları:** Admin bilinen isimleri **önceden ayırabilir** ve
+     üye olan müdavime **atayabilir**; rumuzu zorla değiştirebilir.
+  5. **Üyelik isteyen özellikler:** Ses Ver, ürün beğenisi (❤️), anket. Menü ve
+     fiyatlar her zaman açık. Şarkı 👍/👎 bu listede YOK (kullanıcı saymadı).
+  6. **Giriş zamanı:** Menü açılırken değil; kişi bu özelliklerden birine
+     dokunduğunda. Giriş bitince bekleyen işlem otomatik tamamlanır.
+  7. **Oturum:** Kişi çıkış yapana kadar açık (çekmecede "Çıkış yap").
+  8. **Rumuz görünür:** Telegram mesajında rumuz; "Şimdi çalıyor" alanında
+     "Bu şarkıyı ___ istedi". Telegram'da "🚫 Engelle" + sessiz ban (engelli kişi
+     "alındı" görür, istek gitmez). Engel hesaba bağlı, rumuz değişse de kalır.
+  9. **Limit:** Üye başına günde 2 Ses Ver isteği (şimdilik değişmiyor). **Masa
+     limiti yok** — kullanıcı: "bir masadan 10 istek sorun değil, her şey net olacak".
+  10. Giriş kutusunda açık güven metni: "Adını, e-postanı saklamıyoruz. Sadece
+      seçtiğin rumuzu görürüz."
+- **Sonraya bırakılanlar:** profil rozeti (ziyaret/çalan şarkı sayısı), haftanın
+  DJ'i, gönüllü kişisel bilgi karşılığı ödüller (ayrı açık rıza, silinebilir),
+  telefonla giriş, SambaPOS adisyon adı ↔ rumuz eşleştirmesi.
+- **En sona:** `/gizlilik` güncellemesi + `/api/{slug}/message`'ın üye olmayanlara
+  401 dönmesi.
+- **Affects:** current_task.md → Sırada #0; `MenuInteractionDrawer.jsx`
+  (`SES_VER_ENABLED`), `routes/web.php`, `AppServiceProvider` (guest-message limiter),
+  like/poll controller'ları, `NowPlayingPeek.jsx`, Telegram bildirimleri.
+- **Supersedes:** 2026-09-15 "Sesverin limiti ziyaretçi çerezinde" kararı, Ses Ver
+  için (üyelik devreye girince limit anahtarı hesap olacak).
+
+### 2026-09-28 Decision: Üyelikte kimlik bilgisi saklanır (seçenek B)
+- **Chose:** Google ile girenin **adı ve e-postası** saklanır; telefonla girenin
+  (sonraki aşama) **numarası** saklanır. Bu bilgileri **yalnızca admin** görür.
+  Herkese görünen isim yine **rumuz** (Telegram, "Bu şarkıyı ___ istedi").
+  Google `sub` düz saklanır (hash'e gerek kalmadı).
+- **Alternatifler (konuşuldu, seçilmedi):** A = hiçbir şey saklanmaz (önceki
+  karar); C = girişte "adımı/e-postamı paylaş" kutucuğu ile gönüllü saklama
+  (Claude'un önerisiydi). Kullanıcıya telefon numarasının da kimlik bilgisi
+  olduğu ve ileride "bilgini paylaş → ödül" teşvikinin zayıflayacağı söylendi;
+  kullanıcı B'yi seçti.
+- **Sonuçları:**
+  - Güven metni değişir: "Rumuzun herkese görünür; adın ve e-postan yalnızca
+    işletmede kalır, kimseyle paylaşılmaz."
+  - **`/gizlilik` güncellemesi artık "en son" değil, üyelikle aynı anda canlıya
+    çıkmalı** (KVKK: veri toplanırken aydınlatma yapılmalı).
+  - E-postaya kampanya göndermek istenirse ayrı açık rıza + İYS gerekir; şu an
+    yalnızca saklanıyor.
+- **Affects:** decisions.md "2026-09-28 Kimliksiz üyelik" (madde 2 ve 10);
+  current_task.md → Sırada #0
+- **Supersedes:** "2026-09-28 Kimliksiz üyelik" (kısmen: madde 2 ve 10)
+
+### 2026-09-28 Decision: Profiller tamamen özel — kimse kimsenin profilini göremez
+- **Chose:** Üye profili (henüz yok) yalnızca sahibine görünür. Başka bir üyenin profiline giden hiçbir
+  yol olmayacak ("Bu şarkıyı ___ istedi" etiketi dokunulabilir/link olmayacak). Herkese açık kalan tek şey
+  rumuzun kendisi (Telegram + "istedi" etiketi), bu değişmedi.
+- **Why:** Kullanıcı kararı. Claude'un önerisi de ilk sürümde özel profildi; herkese açık profilin
+  "kim ne zaman geliyor" gözetim hissi yaratma riski konuşuldu.
+- **Affects:** docs/PLAN-membership.md §6 (profil rozeti sonraya); ileride rozetler/"haftanın DJ'i" gibi
+  özellikler başka üyenin geçmişini göstermemeli.
+- **Supersedes:** none
+
+### 2026-09-28 Decision: Giriş kutusunda güven/gizlilik metni yok
+- **Chose:** LoginSheet'teki "Rumuzun herkese görünür. Adın ve e-postan yalnızca işletmede kalır… Detaylar"
+  kutusu kaldırıldı (kullanıcı isteği, test sırasında). Kutuda yalnızca kısa açıklama + Google butonu kalır.
+- **Not:** KVKK aydınlatması veri toplanırken yapılmalı; `/gizlilik` sayfası üyelik satırlarını yine içeriyor,
+  ama giriş anında ona link yok. Kullanıcıya küçük bir "Gizlilik" linki seçeneği sunuldu.
+- **Supersedes:** "2026-09-28 Kimliksiz üyelik" madde 10 / "seçenek B" kaydındaki güven metni.
+
+### 2026-10-17 Decision: Üyelik KVKK düzenlemesi — saklama, veri sorumlusu, giriş linki
+- **Chose:**
+  1. Giriş kutusunun altına küçük "Gizlilik" linki (KVKK md. 10, veri alınırken aydınlatma). Metin yok, tek kelime.
+  2. **Hareketsiz hesaplar silinmez** (kullanıcı kararı): saklama "hesap silinene kadar" kalır; silme yalnızca
+     kişinin kendisi ("Profilim → Hesabımı sil") veya admin ile.
+  3. **Üyelik verisinin veri sorumlusu Crash Turizm ve Gıda San. ve Tic. LTD ŞTİ**; hesap Görükle+Floyd'da ortak.
+     `/gizlilik` üyelik satırında yazıyor.
+  4. **Telegram konusu KVKK işinde açılmayacak** (kullanıcı: "telegram işini hiç karıştırma"). Yurt dışı aktarım /
+     standart sözleşme meselesinde Telegram önerilmez, metindeki mevcut Telegram satırlarına dokunulmaz.
+- **Why:** Kullanıcı: KVKK yalnızca topluluklar için değil, Ses Ver'e yazmak için üye olan herkes için gerekli.
+- **Açık:** VERBİS muafiyeti kontrolü ve `backups/` içindeki DB yedeklerinin saklama süresi konuşulmadı.
+- **Supersedes:** none
+
+### 2026-10-17 Decision: Girişte "Aydınlatma Metni'ni okudum" kutucuğu (okundu beyanı, rıza değil)
+- **Chose:** Google girişi (buton + One Tap) kutucuk işaretlenmeden açılmaz; link `/gizlilik#uyelik` yeni sekmede.
+  Sunucu `notice_accepted` olmadan girişi 422 ile reddeder; her girişte `members.privacy_notice_at` +
+  `privacy_notice_version` (`config('members.privacy_notice_version')`, şu an `2026-10-17`) yazılır — kanıt.
+  Metin değişince sürüm artırılmalı.
+- **Why:** Kullanıcı istedi. Metin bilinçli olarak "okudum" (onaylıyorum/rıza değil): üyeliğin hukuki sebebi
+  sözleşmenin ifası; aydınlatma ile açık rızayı tek kutucukta birleştirmek KVKK Kurulu'na göre yanıltıcı.
+  Açık rıza kutucuğu yalnızca ileride (topluluk liderinin veri görmesi, kampanya iletisi) ayrıca gerekecek.
+- **Supersedes:** "2026-10-17 Üyelik KVKK düzenlemesi" madde 1 (küçük "Gizlilik" linki → kutucuk içindeki link).
+
+### 2026-10-17 Decision: Üyelik herkese açıldı (MEMBERS_ENFORCE=true)
+- **Chose:** 18:20'de `.env` → `MEMBERS_ENFORCE=true` + `config:cache` (kullanıcı: "üyeliği herkese aç").
+  Ses Ver açık; Ses Ver/beğeni/anket üyelik ister; `/gizlilik` üyelik metinleri herkese görünür.
+  Canlı doğrulama: iki şubede `membership.enabled=true`, girişsiz mesaj 401, log temiz.
+- **Geri alma:** `MEMBERS_ENFORCE=false` + `php artisan config:cache`. Yedek: `backups/pre_enforce_20261017_182038/` (env, cache, db.dump).
+- **Test durumu:** Kullanıcı açmadan önce test modunda giriş + rumuz + 1 Ses Ver denedi ("Sosa"); kutucuklu
+  giriş, engelleme, "istedi" etiketi ve Instagram içi tarayıcı canlıda gerçek telefonda denenmedi.
+- **Supersedes:** none

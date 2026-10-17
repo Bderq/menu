@@ -2,6 +2,37 @@
 
 ## Şu An / Now
 
+**"Ses Ver" formu UI'dan kapatıldı, canlıda** — kullanıcı üyelik sistemine
+bağlamak istiyor, o karar **yeni bir sohbette** konuşulacak (bu oturumda
+henüz tasarlanmadı, sadece niyet belirtildi).
+- `MenuInteractionDrawer.jsx` başında `const SES_VER_ENABLED = false;`. Sekme
+  görünür kalır, textarea + gönder butonu kilitli/gri, üstte siyah/altın
+  kutuda "Yakında daha iyi çalışacak. Biraz güncelleme yapmamız gerekiyor."
+  (kullanıcı isteğiyle daha samimi metne çevrildi, ilk halinde büyük harf ve
+  "kısa süreliğine devre dışı" vardı). Geri açmak: bayrağı `true` yap + `npm
+  run build`.
+- **Sunucu tarafı endpoint kapatılmadı** — `/api/{slug}/message` hâlâ açık;
+  eski sekmesi açık kalan biri veya doğrudan istek atan biri yine mesaj
+  gönderebilir. Üyelik kararı konuşulurken bu da ele alınmalı.
+- **Neden kapatıldı:** Kullanıcı "2'den fazla yazabiliyorlar" dedi. İncelendi:
+  kod (`RateLimiter::for('guest-message')`, çerez+IP) doğru çalışıyor —
+  gerçek route'a canlı 4 istek atıldı, 3. ve 4.'sü 429 döndü hem çerezli hem
+  çerezsiz senaryoda. Son 30 günün gerçek verisinde çerez/IP başına günde
+  2'yi aşan tek bir kayıt yok. 5 numaralı masadan aynı gece 5 farklı ziyaretçi
+  kimliği (her biri 2 mesaj, farklı fingerprint) geldi — muhtemelen aynı
+  masadaki farklı telefonlar, ama kullanıcı ikna olmadı ve **üyelik tabanlı
+  bir çözüme geçmeye karar verdi** (limiti kimliğe/çereze değil, hesaba
+  bağlamak). Bkz. decisions.md "2026-09-28 Fix (bulgu, aksiyon yok)".
+- **Ayrıca bu oturumda incelendi, henüz düzeltilmedi:** Gemini
+  (`gemini-3.5-flash-lite`) 2026-09-28 ~19:59'dan beri sık sık `503
+  UNAVAILABLE` ve 30 sn timeout veriyor (Google tarafı yoğunluk, bizim
+  hatamız değil). Bu süre boyunca Gemini hata verdiği şarkı istekleri
+  butonsuz düz mesaj olarak Telegram'a gidiyor. Önerilen ama **uygulanmayan**
+  iki iyileştirme: (1) Gemini hata verirse kısa/emoji'siz mesajları ham
+  metinle Spotify'da arayıp yine buton göndermek, (2) timeout'u 30→10 sn'ye
+  çekip 503'te bir kez retry. Spotify ve Telegram bot'u bu sırada test edildi,
+  ikisi de sağlıklı.
+
 **Çerez onayı + anonim analitik + /gizlilik sayfası yazıldı ve CANLIDA** (bu projede
 ayrı deploy yok; migration çalıştırıldı, `npm run build` ve `route:cache`/`config:cache`
 yenilendi) — ama **commitlenmedi**. Detay `decisions.md` (2026-09-21 kayıtları) ve
@@ -43,6 +74,10 @@ PruneAnalyticsTest}.php`; poster: `PosterResource.php` (başlık) + `SnapshotSta
   `2026_09_21_120000_create_song_votes_table`, `SpotifyService`, `NowPlayingPeek`,
   `MenuInteractionDrawer`, `AppServiceProvider` (memory'ye göre Faz 1 canlı).
   `privacy.blade.php`'ye şarkı oyu satırı da o oturumdan.
+- **Ses Ver'i UI'dan kapatma** (bu oturum, 2026-09-28, canlıda, commitlenmedi):
+  aynı `MenuInteractionDrawer.jsx` dosyasında `SES_VER_ENABLED = false` +
+  uyarı metni — yukarıdaki şarkı oyu değişiklikleriyle aynı dosyada, commit
+  ayrımı yaparken bu ikisi birbirinden de ayrılmalı.
 
 ### Önceki iş: poster sistemi ve analitik planları
 Poster genişletmesi **tamamlandı ve canlıda** (`docs/PLAN-poster-types.md`, commit'ler
@@ -59,13 +94,22 @@ APP_ROUTES_CACHE=/nonexistent/r.php APP_EVENTS_CACHE=/nonexistent/e.php php arti
 ile koş (cache'i silme). (2026-09-15'te bu kuralın ihlali production'ı bozmuştu.)
 
 ## Sırada / Next
-1. **Çerez onayı akışını tarayıcıda/telefonda elle denemek** — banner görünümü, Kabul
+0. **Üyelik HERKESE AÇIK (2026-10-17 18:20, `MEMBERS_ENFORCE=true`).** Kod commitlenmedi. Plan/notlar:
+   `docs/PLAN-membership.md`; kararlar: decisions.md 2026-09-28 … 2026-10-17. Sıradaki: gerçek kullanımı izlemek
+   (Üyeler sayfası, log), kutucuklu giriş/engelleme/"istedi" etiketini telefonda denemek, commit ayrımı
+   (`routes/web.php`, `AppServiceProvider`, `MenuInteractionDrawer.jsx`, `SpotifyService`, `MenuController`
+   şarkı-oyu işiyle karışık). Test modu anahtarı `.env`'de duruyor (artık etkisiz; istenirse silinir).
+   Testler: `APP_CONFIG_CACHE=<yok> APP_ROUTES_CACHE=<yok> php artisan test`.
+1. **Gemini 503/timeout dayanıklılığı (önerildi, onay bekliyor):** yedek yol
+   (Gemini düşerse ham metinle Spotify araması + buton) ve timeout/retry
+   ayarı. Kullanıcıya sunuldu, henüz "yap" denmedi.
+2. **Çerez onayı akışını tarayıcıda/telefonda elle denemek** — banner görünümü, Kabul
    sonrası yenileme, Reddet sonrası yeniden sorma, oy/beğeni/2 mesaj limiti onaysızken
    çalışıyor mu, `/gizlilik` mobilde okunuyor mu. Yalnızca otomatik testler koştu.
-2. **Çerez/poster/analitik işlerini commitlemek** — yukarıdaki karışık ağaçtan
+3. **Çerez/poster/analitik/Ses Ver kapatma işlerini commitlemek** — yukarıdaki karışık ağaçtan
    yalnızca bu oturumun dosyalarını ayrı commit'e almak; kullanıcının ve şarkı oyu
    işlerini karıştırmadan. Önce `ProductCreateTest` düzeltmesi (HEAD'de kırık).
-3. **/gizlilik metnini avukat/KVKK danışmanına okutmak**; saklama süreleri
+4. **/gizlilik metnini avukat/KVKK danışmanına okutmak**; saklama süreleri
    (180/90/15 gün, 6 ay) değişirse sayfayı güncellemek.
 4. **Kabul'da sayfa yenilemesini kaldırmak (opsiyonel):** yenilemesiz akış için
    endpoint + `useTracking` yeniden tetikleme + test gerekir; kullanıcıya soruldu,
@@ -91,6 +135,8 @@ ile koş (cache'i silme). (2026-09-15'te bu kuralın ihlali production'ı bozmu�
     README'de eksik olması, `prompt_patterns.md`'deki boş bölüm.
 
 ## Açık Sorular / Blockers
+- **"Ses Ver" üyelik tasarımı** — henüz hiçbir seçenek karara bağlanmadı,
+  yeni sohbette konuşulacak (bkz. Sırada #0).
 - **Telegram grubundan şarkı isteği alınsın mı?** Karara bağlanmadı.
 - **Reddet'te her yüklemede yeniden sorma** kullanıcı kararı; KVKK/GDPR açısından
   "rızayı yıpratma" riski taşıdığı belirtildi (kullanıcı yine de istedi). Şikâyet
