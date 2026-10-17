@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Poster extends Model
@@ -56,6 +57,12 @@ class Poster extends Model
     public function slides(): HasMany
     {
         return $this->hasMany(PosterSlide::class)->orderBy('sort');
+    }
+
+    /** Stores this poster is limited to; none means every store. */
+    public function stores(): BelongsToMany
+    {
+        return $this->belongsToMany(Store::class, 'poster_store')->withTimestamps();
     }
 
     public const WEEKDAYS = [
@@ -129,11 +136,15 @@ class Poster extends Model
     }
 
     /**
-     * Get the currently active poster with the highest priority.
+     * Get the currently active poster with the highest priority. With a $store,
+     * only posters for that store (or for all stores) qualify.
      */
-    public static function getActive(): ?self
+    public static function getActive(?Store $store = null): ?self
     {
         return static::query()
+            ->when($store, fn ($q) => $q->where(fn ($q) => $q
+                ->whereDoesntHave('stores')
+                ->orWhereHas('stores', fn ($q) => $q->whereKey($store->getKey()))))
             ->whereHas('slides')
             ->with('slides')
             ->where('is_active', true)

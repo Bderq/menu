@@ -82,6 +82,18 @@ class PosterResource extends Resource
                             ->visible(fn (Get $get) => $get('type') === Poster::TYPE_WELCOME),
                     ]),
 
+                Section::make('Şubeler')
+                    ->description('Bu poster hangi şubelerde gösterilsin?')
+                    ->schema([
+                        Select::make('stores')
+                            ->label('Şubeler')
+                            ->relationship('stores', 'name')
+                            ->multiple()
+                            ->preload()
+                            ->placeholder('Tüm şubeler')
+                            ->helperText('Boş bırakırsan poster tüm şubelerde gösterilir.'),
+                    ]),
+
                 Section::make('Slaytlar')
                     ->description('Karşılama tipinde tek slayt, diğer tiplerde 1–6 slayt. Fotoğraf Karşılama, Story ve Şipşak tiplerinde zorunlu değil; Fotoğraf tipinde zorunlu, metin alanları yok.')
                     ->schema([
@@ -133,9 +145,9 @@ class PosterResource extends Resource
                                     ->image()
                                     ->maxSize(10240)
                                     ->saveUploadedFileUsing(function ($file) {
-                                        return \App\Support\ImageOptimizer::store($file, 'posters', 'poster-' . Str::uuid(), targetWidth: 1200);
+                                        return \App\Support\ImageOptimizer::store($file, 'posters', 'poster-' . Str::uuid(), targetWidth: 900, maxKb: 150);
                                     })
-                                    ->helperText('Orijinal saklanır, otomatik 1200px WebP\'ye optimize edilir.'),
+                                    ->helperText('Orijinal saklanır, otomatik 900px WebP\'ye (en fazla ~150 KB) optimize edilir.'),
                                 Grid::make(2)
                                     ->hidden(fn (Get $get) => $get('../../type') === Poster::TYPE_PHOTO)
                                     ->schema([
@@ -215,6 +227,11 @@ class PosterResource extends Resource
                     ->label('Poster')
                     ->searchable()
                     ->description(fn (Poster $record): string => (string) $record->slides->first()?->title),
+                TextColumn::make('stores.name')
+                    ->label('Şubeler')
+                    ->badge()
+                    ->placeholder('Tüm şubeler')
+                    ->color('gray'),
                 TextColumn::make('type')
                     ->label('Tip')
                     ->badge()
@@ -289,7 +306,14 @@ class PosterResource extends Resource
                     ->label('Aktif'),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('store')
+                    ->label('Şube')
+                    ->options(fn () => \App\Models\Store::orderBy('name')->pluck('name', 'id'))
+                    ->query(fn ($query, array $data) => filled($data['value'])
+                        ? $query->where(fn ($q) => $q
+                            ->whereDoesntHave('stores')
+                            ->orWhereHas('stores', fn ($q) => $q->whereKey($data['value'])))
+                        : $query),
             ])
             ->actions([
                 \Filament\Actions\EditAction::make(),
