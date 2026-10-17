@@ -52,7 +52,11 @@
             <tr><th>Veri</th><th>Amaç</th><th>Süre</th></tr>
             <tr>
                 <td><strong>Zorunlu çerez</strong> <code>qr_menu_visitor_id</code><br>Rastgele bir kimlik numarası.</td>
+                @if (\App\Services\Members\Membership::enabled(request()))
+                <td>Üye girişinizin bu cihazda hatırlanması (çıkış yapana kadar) ve çalan şarkıya verdiğiniz 👍/👎 oyu; kötüye kullanımın önlenmesi. Beğeni, anket ve Ses Ver üyelik hesabınıza bağlıdır. İstatistik için kullanılmaz.</td>
+                @else
                 <td>Beğeni, anket oyu, çalan şarkıya verdiğiniz 👍/👎 oyu ve mesaj limitinin çalışması; kötüye kullanımın önlenmesi. Sizi tanımak veya istatistik için kullanılmaz.</td>
+                @endif
                 <td>Tarayıcınızdan silene kadar. Sunucuda, oy/yorum kaydı yoksa son ziyaretten 180 gün sonra silinir.</td>
             </tr>
             <tr>
@@ -65,6 +69,13 @@
                 <td>Sizi tekrar gelişlerinizde tanıyarak daha ayrıntılı istatistik çıkarmak (ör. dönen ziyaretçi) ve Google yorum/anket gibi özellikleri gösterebilmek.</td>
                 <td>Tercih 6 ay saklanır. Ziyaret ve etkileşim kayıtları 90 gün sonra silinir.</td>
             </tr>
+            @if (\App\Services\Members\Membership::enabled(request()))
+            <tr id="uyelik">
+                <td><strong>Üyelik (Google ile giriş)</strong><br>Google hesabınızın kimlik numarası, adınız, e-posta adresiniz ve seçtiğiniz rumuz. Üyelik hesabınız Görükle ve Floyd'da ortaktır; üyelik verilerinin veri sorumlusu <strong>Crash Turizm ve Gıda Sanayi ve Ticaret LTD ŞTİ</strong>'dir.</td>
+                <td>Ses Ver, beğeni ve anketin kişi başına çalışması, kötüye kullanımın önlenmesi (engelleme) ve işletmenin müdavimlerini tanıması. <strong>Adınızı ve e-postanızı yalnızca işletme yöneticileri görür</strong>, kimseyle paylaşılmaz. <strong>Rumuzunuz herkese açıktır:</strong> menüde ("Bu şarkıyı ___ istedi") ve mekânın bildirim grubunda görünür.</td>
+                <td>Hesabınızı silene kadar. Menüde çekmece → "Profilim" → "Hesabımı sil" ile istediğiniz an silebilirsiniz; mesaj ve oylarınız kalır ama size bağlı olmaz.</td>
+            </tr>
+            @endif
             <tr>
                 <td><strong>Mesaj / şarkı isteği</strong><br>Yazdığınız metin, IP adresi, zaman ve masa bilgisi.</td>
                 <td>İsteğinizin mekâna iletilmesi ve kötüye kullanımın önlenmesi.</td>
@@ -80,6 +91,9 @@
 
     <h2>3. Hukuki sebep</h2>
     <ul>
+        @if (\App\Services\Members\Membership::enabled(request()))
+        <li><strong>Üyelik:</strong> üye olmayı seçtiğinizde kurulan hizmet ilişkisinin ifası (KVKK md. 5/2-c) ve kötüye kullanımın önlenmesindeki meşru menfaat (md. 5/2-f).</li>
+        @endif
         <li><strong>Zorunlu çerez ve mesaj/oy işlemleri:</strong> istediğiniz hizmetin sunulması ve veri sorumlusunun meşru menfaati (KVKK md. 5/2-f). Bunlar için onay gerekmez.</li>
         <li><strong>Ayrıntılı istatistik ve parmak izi:</strong> yalnızca açık rızanızla (KVKK md. 5/1). "Reddet" derseniz bu veriler işlenmez; menü aynen çalışır.</li>
     </ul>
@@ -87,10 +101,13 @@
     <h2>4. Verilerin aktarılması</h2>
     <p>Verileriniz reklam amacıyla üçüncü kişilerle paylaşılmaz. Mesaj ve şarkı isteği özelliğinde, yazdığınız metin şu hizmetlere iletilebilir:</p>
     <ul>
-        <li><strong>Telegram:</strong> isteğin mekânın bildirim grubuna iletilmesi.</li>
+        <li><strong>Telegram:</strong> isteğin mekânın bildirim grubuna iletilmesi{{ \App\Services\Members\Membership::enabled(request()) ? ' (üyeyseniz rumuzunuzla birlikte)' : '' }}.</li>
         <li><strong>Google (Gemini):</strong> şarkı isteğinin metinden algılanması.</li>
         <li><strong>Spotify:</strong> şarkının aranması ve çalma sırasına eklenmesi.</li>
     </ul>
+    @if (\App\Services\Members\Membership::enabled(request()))
+    <p>Google ile giriş yaptığınızda giriş işlemi Google üzerinden yapılır; Google bu işlem için kendi gizlilik politikasına göre ayrı veri sorumlusudur. Biz Google'dan yalnızca kimlik numaranızı, adınızı ve e-postanızı alırız.</p>
+    @endif
     <p>Bu hizmetler yurt dışında bulunduğundan, bu özellikleri kullandığınızda metniniz yurt dışına aktarılmış olur. Mesajınıza kişisel bilgi yazmamanızı öneririz.</p>
 
     <h2>5. Haklarınız</h2>

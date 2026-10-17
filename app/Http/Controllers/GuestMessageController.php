@@ -6,6 +6,7 @@ use App\Jobs\ProcessGuestMessage;
 use App\Models\GuestMessage;
 use App\Models\Store;
 use App\Models\Visit;
+use App\Services\Members\MemberService;
 use Illuminate\Http\Request;
 
 class GuestMessageController extends Controller
@@ -27,12 +28,19 @@ class GuestMessageController extends Controller
             ? Visit::find($request->input('tracking_visit_id'))
             : null;
 
+        $member = MemberService::current($request);
+
         $message = GuestMessage::create([
             'store_id' => $store->id,
             'visit_id' => $visit?->id,
             'table_id' => $visit?->table_id,
             'ip_address' => $ip,
             'content' => $request->content,
+            ...($member ? [
+                'member_id' => $member->id,
+                // Silent ban: kept for the admin, never forwarded; the guest sees the usual success.
+                'is_suppressed' => $member->isBanned(),
+            ] : []),
         ]);
 
         if ($request->has('review_interaction_id')) {
@@ -43,7 +51,9 @@ class GuestMessageController extends Controller
                 ]);
         }
 
-        ProcessGuestMessage::dispatch($message);
+        if (! $message->is_suppressed) {
+            ProcessGuestMessage::dispatch($message);
+        }
 
         return response()->json([
             'message' => 'Mesajınız başarıyla iletildi.',

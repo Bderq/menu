@@ -14,7 +14,11 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
     Route::get('/api/{store_slug}/now-playing', [MenuController::class, 'nowPlaying'])
         ->withoutMiddleware(\App\Http\Middleware\TrackVisitor::class)
         ->name('api.now_playing');
-    Route::post('/api/{store_slug}/message', [GuestMessageController::class, 'store'])->middleware('throttle:guest-message');
+    Route::post('/api/{store_slug}/message', [GuestMessageController::class, 'store'])
+        ->middleware([\App\Http\Middleware\EnsureMember::class, 'throttle:guest-message']);
+    Route::post('/api/{store_slug}/song-vote', [\App\Http\Controllers\SongVoteController::class, 'store'])
+        ->middleware('throttle:song-vote')
+        ->name('api.song_vote');
     
     // Google Review Interaction Funnel
     Route::prefix('api/{store_slug}/review-interaction')->group(function () {
@@ -26,15 +30,36 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
     Route::prefix('api/{store_slug}/polls')->group(function () {
         Route::get('/active', [PollController::class, 'active']);
         Route::get('/', [PollController::class, 'index']);
-        Route::post('/{poll}/vote', [PollController::class, 'vote'])->middleware('throttle:poll-vote');
+        Route::post('/{poll}/vote', [PollController::class, 'vote'])
+            ->middleware([\App\Http\Middleware\EnsureMember::class, 'throttle:poll-vote']);
     });
 
-    Route::get('/{store_slug}', [MenuController::class, 'index'])->name('menu.index');
+    Route::prefix('api/member')->group(function () {
+        Route::post('/google', [\App\Http\Controllers\MemberController::class, 'google'])
+            ->middleware('throttle:member-login')
+            ->name('api.member.google');
+        Route::post('/logout', [\App\Http\Controllers\MemberController::class, 'logout'])->name('api.member.logout');
+        Route::delete('/', [\App\Http\Controllers\MemberController::class, 'destroy'])->name('api.member.destroy');
+        // Deliberately no {member} parameter: a profile can only be one's own.
+        Route::get('/profile', [\App\Http\Controllers\MemberController::class, 'profile'])->name('api.member.profile');
+        Route::get('/nickname/suggest', [\App\Http\Controllers\NicknameController::class, 'suggest'])
+            ->middleware('throttle:nickname');
+        Route::get('/nickname/check', [\App\Http\Controllers\NicknameController::class, 'check'])
+            ->middleware('throttle:nickname');
+        Route::post('/nickname', [\App\Http\Controllers\NicknameController::class, 'store'])
+            ->middleware('throttle:nickname')
+            ->name('api.member.nickname');
+    });
+
+    Route::get('/{store_slug}', [MenuController::class, 'index'])
+        ->middleware(\App\Http\Middleware\MembershipTestMode::class)
+        ->name('menu.index');
 
     Route::prefix('tracking')->group(function () {
         Route::post('/hit', [\App\Http\Controllers\TrackingController::class, 'hit']);
         Route::post('/fingerprint', [\App\Http\Controllers\TrackingController::class, 'fingerprint']);
-        Route::post('/vote', [\App\Http\Controllers\TrackingController::class, 'toggleVote']);
+        Route::post('/vote', [\App\Http\Controllers\TrackingController::class, 'toggleVote'])
+            ->middleware(\App\Http\Middleware\EnsureMember::class);
     });
 });
 

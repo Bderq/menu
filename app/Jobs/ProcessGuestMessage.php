@@ -23,6 +23,11 @@ class ProcessGuestMessage implements ShouldQueue
     public function handle(SongRequestDetector $detector, SpotifyService $spotify, TelegramService $telegram): void
     {
         $message = $this->guestMessage;
+
+        if ($message->is_suppressed) {
+            return;
+        }
+
         $store = $message->store;
 
         $request = $message->songRequest;
@@ -35,7 +40,10 @@ class ProcessGuestMessage implements ShouldQueue
             $detection = $detector->detect($message->content);
 
             if (! $detection || ! $detection['is_song_request'] || ! $store->hasSpotify()) {
-                $telegram->sendMessage($this->plainText($message, $detection['is_song_request'] ?? false));
+                $telegram->sendMessage(
+                    $this->plainText($message, $detection['is_song_request'] ?? false),
+                    $message->telegramMemberRows() ?: null,
+                );
 
                 return;
             }
@@ -55,7 +63,10 @@ class ProcessGuestMessage implements ShouldQueue
         $request->setRelation('store', $store)->setRelation('guestMessage', $message);
 
         if (empty($request->candidates)) {
-            $messageId = $telegram->sendMessage($request->telegramText()."\n\n⚠️ Spotify'da eşleşme bulunamadı.");
+            $messageId = $telegram->sendMessage(
+                $request->telegramText()."\n\n⚠️ Spotify'da eşleşme bulunamadı.",
+                $message->telegramMemberRows() ?: null,
+            );
             $request->update(['status' => SongRequest::STATUS_NOT_FOUND, 'telegram_message_id' => $messageId]);
 
             return;

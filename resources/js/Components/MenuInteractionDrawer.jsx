@@ -3,6 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Filter, MessageSquare, Send, X, Check, Zap, AlertTriangle, Wheat, Egg, Milk, Bean, Nut, Droplets, Fish, HelpCircle, Leaf, Flame, FlaskConical, Flower, Music, ClipboardList } from 'lucide-react';
 import PollDrawerTab from './Polls/PollDrawerTab';
+import { useSongVote, syncSongVotes, SongVoteRow } from './SongVote';
+import MemberStrip from './Member/MemberStrip';
+import { useMember } from './Member/MemberContext';
+
+// Ses Ver üyelikle birlikte açılır: üyelik kapalıyken (MEMBERS_ENFORCE / test modu) sekme
+// görünür kalır ama yazı alanı ve gönder butonu kilitli durur.
 
 export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venueName = "MEKAN", isOpen, onOpen, onClose, hasMusicPlaying = false, visitorId, initialTab = 'filters', reviewInteractionId = null, trackEvent, openSource = 'button' }) {
     const [activeTab, setActiveTab] = useState(initialTab); // 'filters' | 'feedback' | 'survey'
@@ -52,6 +58,10 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
     const [feedbackStatus, setFeedbackStatus] = useState('idle'); // idle, sending, success, short, limited, error
     const [isShaking, setIsShaking] = useState(false);
 
+    const songVote = useSongVote(storeSlug);
+    const { enabled: sesVerEnabled, member, requireMember, handleMemberError } = useMember();
+    // Üye değilse Ses Ver formu yerine "Google ile giriş yap" butonu gelir; giriş kutusu ancak ona basınca açılır.
+    const sesVerNeedsLogin = sesVerEnabled && !member?.nickname;
     const [track, setTrack] = useState(null);
     const [currentTimeMs, setCurrentTimeMs] = useState(0);
 
@@ -60,7 +70,8 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
         try {
             const response = await fetch(`/api/${storeSlug}/now-playing`);
             const data = await response.json();
-            
+            syncSongVotes(data);
+
             setTrack((prevTrack) => {
                 if (!prevTrack || prevTrack.track !== data.track) {
                     // New track or first load
@@ -124,8 +135,9 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
         onFilterChange(newFilters);
     };
 
-    const handleFeedbackSubmit = async (e) => {
+    const handleFeedbackSubmit = (e) => {
         e.preventDefault();
+        if (!sesVerEnabled) return;
         const cleanFeedback = feedback.trim();
         if (!cleanFeedback) return;
 
@@ -138,8 +150,12 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
             return;
         }
 
+        requireMember(() => sendFeedback(feedback));
+    };
+
+    const sendFeedback = async (content) => {
         setFeedbackStatus('sending');
-        
+
         try {
             const response = await fetch(`/api/${storeSlug}/message`, {
                 method: 'POST',
@@ -149,7 +165,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
                 },
                 body: JSON.stringify({ 
-                    content: feedback,
+                    content,
                     review_interaction_id: reviewInteractionId
                 })
             });
@@ -158,6 +174,9 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                 setFeedbackStatus('success');
                 setFeedback('');
                 setTimeout(() => setFeedbackStatus('idle'), 3000);
+            } else if (response.status === 401 || response.status === 403) {
+                setFeedbackStatus('idle');
+                handleMemberError(response.status, await response.json().catch(() => null), () => sendFeedback(content));
             } else if (response.status === 429) {
                 const data = await response.json();
                 setFeedbackStatus('limited');
@@ -239,8 +258,9 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                     {/* Header - MTV Style Widget */}
                                     <div
                                         onClick={onClose}
-                                        className="bg-pitch-black p-4 pl-5 flex items-center gap-3 relative overflow-hidden shrink-0 border-b-4 border-white rotate-1 scale-[1.02] -mx-1 -mt-1 shadow-xl z-20 cursor-pointer group hover:bg-black/95 transition-colors"
+                                        className="bg-pitch-black p-4 pl-5 flex flex-col relative overflow-hidden shrink-0 border-b-4 border-white rotate-1 scale-[1.02] -mx-1 -mt-1 shadow-xl z-20 cursor-pointer group hover:bg-black/95 transition-colors"
                                     >
+                                        <div className="w-full flex items-center gap-3">
                                         {/* Album Art Placeholder - Ultra Compact */}
                                         <div className="w-14 h-14 shrink-0 bg-pub-gold border-4 border-white flex items-center justify-center shadow-[3px_3px_0_0_rgba(255,255,255,0.5)] overflow-hidden">
                                             {track?.image ? (
@@ -286,6 +306,18 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                             </div>
                                         </div>
 
+                                        </div>
+
+                                        {/* Şarkıyı Ses Ver'den isteyen üyenin rumuzu */}
+                                        {track?.is_playing && track?.requested_by && (
+                                            <div className="mt-2 self-start bg-pub-gold text-pitch-black px-2 py-0.5 font-mono text-[10px] font-bold -rotate-1 border-2 border-white truncate max-w-full">
+                                                🎤 {track.requested_by_me ? 'Senin isteğin çalıyor' : <>Bu şarkıyı <b>{track.requested_by}</b> istedi</>}
+                                            </div>
+                                        )}
+
+                                        {/* Şarkıya 👍/👎 — başlığa dokunmak çekmeceyi kapattığı için satır tıklamayı yutar */}
+                                        {track?.is_playing && track?.track_key && <SongVoteRow vote={songVote} />}
+
                                         {/* Close Icon (Subtle) */}
                                         <div className="absolute top-2 right-2 text-white/20 group-hover:text-white transition-colors">
                                             <X size={16} />
@@ -319,6 +351,8 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                             <ClipboardList size={18} strokeWidth={2.5} /> Anket
                                         </button>
                                     </div>
+
+                                    <MemberStrip />
 
                                     {/* Content Area */}
                                     <div className="flex-1 overflow-y-auto p-6 pl-10 relative">
@@ -461,6 +495,30 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                                         </p>
                                                     </div>
 
+                                                    {!sesVerEnabled && (
+                                                        <div role="status" className="bg-pitch-black text-pub-gold border-4 border-pub-gold p-3 mb-6 -rotate-1 flex items-center gap-3 shadow-[4px_4px_0_0_#000]">
+                                                            <AlertTriangle size={22} strokeWidth={2.5} className="shrink-0" />
+                                                            <p className="font-mono text-xs font-bold leading-snug">
+                                                                Yakında daha iyi çalışacak. Biraz güncelleme yapmamız gerekiyor.
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    {sesVerNeedsLogin ? (
+                                                        <div className="flex flex-col gap-4">
+                                                            <p className="font-mono text-sm font-bold leading-snug">
+                                                                Ses vermek için bir kere giriş yapman yeterli. Burada herkes seni seçtiğin rumuzla tanır.
+                                                            </p>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => requireMember()}
+                                                                className="w-full py-5 font-heading text-2xl uppercase border-4 border-pitch-black shadow-[8px_8px_0_0_#000] bg-pub-gold text-pitch-black flex items-center justify-center gap-3 active:translate-y-2 active:shadow-none"
+                                                            >
+                                                                <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.4 0 24 0 14.6 0 6.6 5.4 2.7 13.3l8 6.2C12.6 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.7 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-8-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.4-4.1-13.3-9.8l-8 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+                                                                Google ile giriş yap
+                                                            </button>
+                                                        </div>
+                                                    ) : (
                                                     <form onSubmit={handleFeedbackSubmit} className="flex flex-col gap-6 flex-1">
                                                         <motion.div 
                                                             className="relative"
@@ -471,23 +529,27 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                                             <textarea
                                                                 value={feedback}
                                                                 onChange={(e) => setFeedback(e.target.value)}
-                                                                placeholder="Haykır buraya..."
-                                                                className="w-full h-48 bg-white border-4 border-pitch-black p-4 font-mono text-lg focus:outline-none relative z-10 placeholder:text-gray-400 focus:bg-yellow-50"
+                                                                placeholder={sesVerEnabled ? 'Haykır buraya...' : 'Şimdilik kapalı...'}
+                                                                disabled={!sesVerEnabled}
+                                                                className="w-full h-48 bg-white border-4 border-pitch-black p-4 font-mono text-lg focus:outline-none relative z-10 placeholder:text-gray-400 focus:bg-yellow-50 disabled:bg-gray-200 disabled:cursor-not-allowed"
                                                                 required
                                                             />
                                                         </motion.div>
 
                                                         <button
                                                             type="submit"
-                                                            disabled={feedbackStatus !== 'idle'}
+                                                            disabled={!sesVerEnabled || feedbackStatus !== 'idle'}
                                                             className={`w-full py-5 font-heading text-2xl uppercase border-4 border-pitch-black shadow-[8px_8px_0_0_#000] flex items-center justify-center gap-3 transition-all active:translate-y-2 active:shadow-none hover:-translate-y-1 hover:shadow-[10px_10px_0_0_#000]
                                                             ${feedbackStatus === 'success' ? 'bg-green-500 text-white' : 
                                                               feedbackStatus === 'short' ? 'bg-red-500 text-white' :
                                                               feedbackStatus === 'limited' ? 'bg-orange-500 text-white' :
                                                               feedbackStatus === 'error' ? 'bg-red-500 text-white' :
+                                                              !sesVerEnabled ? 'bg-gray-300 text-pitch-black/50 cursor-not-allowed' :
                                                               'bg-pub-gold text-pitch-black'}`}
                                                          >
-                                                            {feedbackStatus === 'idle' && <><Send size={24} strokeWidth={3} /> Yolla Gelsin</>}
+                                                            {feedbackStatus === 'idle' && (sesVerEnabled
+                                                                ? <><Send size={24} strokeWidth={3} /> Yolla Gelsin</>
+                                                                : 'Şimdilik kapalı')}
                                                             {feedbackStatus === 'sending' && "..."}
                                                             {feedbackStatus === 'short' && <><AlertTriangle size={24} /> EN AZ 10 HARF YAZ!</>}
                                                             {feedbackStatus === 'success' && <><Check size={24} /> İletildi!</>}
@@ -495,6 +557,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                                             {feedbackStatus === 'error' && "HATA OLUŞTU"}
                                                         </button>
                                                     </form>
+                                                    )}
                                                 </motion.div>
                                             )}
                                         </AnimatePresence>

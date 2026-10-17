@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Music } from 'lucide-react';
+import { useSongVote, syncSongVotes, SongVoteStack, SongVoteFlash } from '@/Components/SongVote';
 
 const ScrollingText = ({ text, className }) => {
     const containerRef = useRef(null);
@@ -49,6 +50,9 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
     const isDrawerOpenRef = useRef(isDrawerOpen);
     const peekTimerRef = useRef(null);
 
+    // Oy verilirken kart kapanmasın; oydan sonra kısa süre daha görünür kalıp kapansın.
+    const vote = useSongVote(storeSlug, () => triggerPeek(2500));
+
     useEffect(() => {
         isDrawerOpenRef.current = isDrawerOpen;
     }, [isDrawerOpen]);
@@ -60,6 +64,8 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
             const data = await response.json();
 
             if (data && data.is_playing) {
+                syncSongVotes(data);
+
                 // Check if the track has changed (or if it's the first load)
                 const currentTrackId = data.url || data.track;
                 
@@ -76,6 +82,7 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
                 
                 if (onMusicStatusChange) onMusicStatusChange(true);
             } else {
+                syncSongVotes(null);
                 setTrack(null);
                 setIsPeeking(false);
                 if (onMusicStatusChange) onMusicStatusChange(false);
@@ -86,12 +93,12 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
         }
     };
 
-    const triggerPeek = () => {
+    const triggerPeek = (ms = 8000) => {
         setIsPeeking(true);
         if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
         peekTimerRef.current = setTimeout(() => {
             setIsPeeking(false);
-        }, 5000);
+        }, ms);
     };
 
     useEffect(() => {
@@ -122,7 +129,11 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
                     transition={{ type: "spring", stiffness: 100, damping: 20 }}
                     className="fixed bottom-6 right-24 z-[90] pointer-events-none"
                 >
-                    <div className="bg-pitch-black border-4 border-white shadow-[8px_8px_0_0_rgba(0,0,0,1)] flex items-center gap-3 min-w-[260px] max-w-[320px] rotate-1 transform-gpu h-20 overflow-hidden relative">
+                    <SongVoteFlash message={vote.flash} className="-top-3 left-8" />
+                    <div
+                        onPointerDown={() => triggerPeek(6000)}
+                        className="pointer-events-auto bg-pitch-black border-4 border-white shadow-[8px_8px_0_0_rgba(0,0,0,1)] flex items-center gap-3 min-w-[280px] max-w-[320px] rotate-1 transform-gpu h-20 overflow-hidden relative"
+                    >
                         {/* Gold Accent Bar */}
                         <div className="w-3 h-full bg-pub-gold shrink-0 border-r-2 border-white z-10"></div>
 
@@ -149,9 +160,15 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
                                         ></motion.span>
                                     ))}
                                 </div>
-                                <span className="font-mono text-[8px] uppercase font-bold tracking-widest text-white/40">
-                                    NOW_PLAYING
-                                </span>
+                                {track.requested_by ? (
+                                    <span className="font-mono text-[8px] uppercase font-bold tracking-widest text-pub-gold truncate">
+                                        🎤 {track.requested_by_me ? 'Senin isteğin' : `${track.requested_by} istedi`}
+                                    </span>
+                                ) : (
+                                    <span className="font-mono text-[8px] uppercase font-bold tracking-widest text-white/40">
+                                        NOW_PLAYING
+                                    </span>
+                                )}
                             </div>
                             
                             <ScrollingText 
@@ -165,6 +182,8 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
                                 </div>
                             </div>
                         </div>
+
+                        {track.track_key && <SongVoteStack vote={vote} />}
 
                         {/* Static Noise Overlay */}
                         <div className="absolute inset-0 pointer-events-none opacity-[0.05] z-0"

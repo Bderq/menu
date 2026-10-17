@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, X, BarChart2 } from 'lucide-react';
 import PollResults from './PollResults';
+import { useMember } from '../Member/MemberContext';
 
 export default function PollPopup({ storeSlug, visitorId, suppressed = false }) {
+    const { requireMember, handleMemberError } = useMember();
     const [poll, setPoll] = useState(null);
     const [isVisible, setIsVisible] = useState(false);
     const [results, setResults] = useState(null);
@@ -35,7 +37,9 @@ export default function PollPopup({ storeSlug, visitorId, suppressed = false }) 
         }
     }, [storeSlug, visitorId]);
 
-    const handleVote = async (optionId) => {
+    const handleVote = (optionId) => requireMember(() => sendVote(optionId));
+
+    const sendVote = async (optionId) => {
         setIsSubmitting(true);
         try {
             const response = await fetch(`/api/${storeSlug}/polls/${poll.id}/vote`, {
@@ -55,6 +59,8 @@ export default function PollPopup({ storeSlug, visitorId, suppressed = false }) 
                 setResults(data);
             } else if (response.status === 409) {
                 setIsVisible(false);
+            } else {
+                handleMemberError(response.status, await response.json().catch(() => null), () => sendVote(optionId));
             }
         } catch (error) {
             console.error('Vote failed:', error);

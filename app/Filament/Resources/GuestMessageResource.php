@@ -34,6 +34,15 @@ class GuestMessageResource extends Resource
                     ->sortable()
                     ->searchable(),
                 
+                TextColumn::make('member.nickname')
+                    ->label('Rumuz')
+                    ->placeholder('—')
+                    ->searchable()
+                    // Silent-banned sender: kept here, never reached Telegram.
+                    ->icon(fn (GuestMessage $record) => $record->is_suppressed ? 'heroicon-o-no-symbol' : null)
+                    ->iconColor('danger')
+                    ->tooltip(fn (GuestMessage $record) => $record->is_suppressed ? 'Engelli üye — Telegram\'a gitmedi' : null),
+
                 TextColumn::make('content')
                     ->label('Mesaj')
                     ->searchable()
@@ -60,6 +69,11 @@ class GuestMessageResource extends Resource
                     ->label('Şube')
                     ->relationship('store', 'name'),
                 
+                SelectFilter::make('member_id')
+                    ->label('Üye')
+                    ->relationship('member', 'nickname')
+                    ->searchable(),
+
                 TernaryFilter::make('is_read')
                     ->label('Okuma Durumu')
                     ->placeholder('Tümü')

@@ -19,16 +19,24 @@ class GuestMessage extends Model
         'content',
         'is_read',
         'read_at',
+        'member_id',
+        'is_suppressed',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'is_suppressed' => 'boolean',
         'read_at' => 'datetime',
     ];
 
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
     }
 
     public function visit(): BelongsTo
@@ -58,6 +66,23 @@ class GuestMessage extends Model
      */
     public function telegramTableLine(): string
     {
-        return '🪑 Masa: '.($this->storeTable?->name ?? 'Bilinmiyor');
+        $table = '🪑 Masa: '.($this->storeTable?->name ?? 'Bilinmiyor');
+
+        return $this->member?->nickname ? "👤 {$this->member->nickname} · {$table}" : $table;
+    }
+
+    /**
+     * The "🚫 Engelle" row under a Telegram notification (callback `mb:{message}:a`),
+     * or a dead "engellendi" label once the sender is banned. Empty for non-members.
+     */
+    public function telegramMemberRows(): array
+    {
+        if (! $this->member) {
+            return [];
+        }
+
+        return $this->member->isBanned()
+            ? [[['text' => "🚫 {$this->member->nickname} engellendi", 'callback_data' => "mb:{$this->id}:-"]]]
+            : [[['text' => '🚫 Engelle', 'callback_data' => "mb:{$this->id}:a"]]];
     }
 }

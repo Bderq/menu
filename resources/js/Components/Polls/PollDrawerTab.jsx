@@ -3,8 +3,10 @@ import { motion } from 'framer-motion';
 import { ClipboardList, Zap, Loader2 } from 'lucide-react';
 import axios from 'axios';
 import PollResults from './PollResults';
+import { useMember } from '../Member/MemberContext';
 
 export default function PollDrawerTab({ storeSlug, visitorId }) {
+    const { requireMember, handleMemberError } = useMember();
     const [polls, setPolls] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -33,7 +35,9 @@ export default function PollDrawerTab({ storeSlug, visitorId }) {
         }
     }, [storeSlug, visitorId]);
 
-    const handleVote = async (pollId, optionId) => {
+    const handleVote = (pollId, optionId) => requireMember(() => sendVote(pollId, optionId));
+
+    const sendVote = async (pollId, optionId) => {
         try {
             const response = await axios.post(`/api/${storeSlug}/polls/${pollId}/vote`, {
                 option_id: optionId
@@ -49,7 +53,9 @@ export default function PollDrawerTab({ storeSlug, visitorId }) {
                 fetchPolls();
             }
         } catch (error) {
-            console.error('Vote failed:', error);
+            if (!handleMemberError(error.response?.status, error.response?.data, () => sendVote(pollId, optionId))) {
+                console.error('Vote failed:', error);
+            }
         }
     };
 

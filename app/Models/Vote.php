@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Vote extends Model
 {
-    protected $fillable = ['visitor_id', 'product_id'];
+    protected $fillable = ['visitor_id', 'product_id', 'member_id'];
 
     public function visitor()
     {

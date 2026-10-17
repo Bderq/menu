@@ -21,4 +21,20 @@ class PrivacyPageTest extends TestCase
         $this->assertDatabaseCount('visitors', 0);
         $this->assertDatabaseCount('visits', 0);
     }
+
+    public function test_membership_section_appears_only_once_membership_is_live(): void
+    {
+        $this->get('/gizlilik')->assertOk()->assertDontSee('Google ile giriş')->assertSee('mesaj limitinin çalışması', false);
+
+        config(['members.enforce' => true]);
+
+        $this->get('/gizlilik')
+            ->assertOk()
+            ->assertSee('Google ile giriş')
+            ->assertSee('Adınızı ve e-postanızı yalnızca işletme yöneticileri görür', false)
+            ->assertSee('Hesabımı sil')
+            ->assertSee('üyelik verilerinin veri sorumlusu', false)
+            ->assertSee('Üye girişinizin bu cihazda hatırlanması', false)
+            ->assertDontSee('mesaj limitinin çalışması', false);
+    }
 }

@@ -20,6 +20,9 @@ class TrackVisitor
     /** Set client-side ("1") once the guest accepts analytics. Absent = anonymous counting only. */
     public const CONSENT_COOKIE = 'qr_consent';
 
+    /** Request attribute holding this device's functional Visitor (its member = who is logged in). */
+    public const VISITOR_ATTRIBUTE = 'tracking_visitor';
+
     public function handle(Request $request, Closure $next): Response
     {
         if ($this->isUntrackedPath($request) || $this->isBot($request)) {
@@ -108,6 +111,9 @@ class TrackVisitor
             'tracking_visit_id' => $visit?->id,
             'tracking_uuid' => $uuid,
         ]);
+
+        // Request attribute, not input: a client can't smuggle it in through the body.
+        $request->attributes->set(self::VISITOR_ATTRIBUTE, $visitor);
 
         $response = $next($request);
 

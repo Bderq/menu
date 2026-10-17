@@ -52,6 +52,16 @@ class TelegramService
         ]);
     }
 
+    /** Swap only the buttons under a message, leaving its text as it is. */
+    public function editReplyMarkup(int $messageId, array $inlineKeyboard): void
+    {
+        $this->call('editMessageReplyMarkup', [
+            'chat_id' => $this->chatId,
+            'message_id' => $messageId,
+            'reply_markup' => ['inline_keyboard' => $inlineKeyboard],
+        ]);
+    }
+
     public function answerCallback(string $callbackQueryId, string $text, bool $alert = false): void
     {
         try {

@@ -21,4 +21,10 @@ class Visitor extends Model
     {
         return $this->hasMany(Vote::class);
     }
+
+    /** The member logged in on this device, if any. */
+    public function member()
+    {
+        return $this->belongsTo(Member::class);
+    }
 }

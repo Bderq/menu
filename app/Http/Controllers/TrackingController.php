@@ -123,7 +123,10 @@ class TrackingController extends Controller
             return response()->json(['error' => 'Missing data'], 400);
         }
 
-        $vote = \App\Models\Vote::where('visitor_id', $visitorId)
+        $member = \App\Services\Members\MemberService::current($request);
+
+        // A member likes once across all of their devices.
+        $vote = \App\Models\Vote::where($member ? 'member_id' : 'visitor_id', $member?->id ?? $visitorId)
             ->where('product_id', $productId)
             ->first();
 
@@ -133,10 +136,20 @@ class TrackingController extends Controller
             return response()->json(['status' => 'removed']);
         }
 
-        \App\Models\Vote::create([
-            'visitor_id' => $visitorId,
-            'product_id' => $productId,
-        ]);
+        // Silent ban: looks like it worked, counts for nothing.
+        if ($member?->isBanned()) {
+            return response()->json(['status' => 'added']);
+        }
+
+        if ($member) {
+            // updateOrCreate: this phone may hold a like from someone else who used to be logged in on it.
+            \App\Models\Vote::updateOrCreate(
+                ['visitor_id' => $visitorId, 'product_id' => $productId],
+                ['member_id' => $member->id],
+            );
+        } else {
+            \App\Models\Vote::create(['visitor_id' => $visitorId, 'product_id' => $productId]);
+        }
 
         return response()->json(['status' => 'added']);
     }

@@ -73,7 +73,7 @@ class SongRequest extends Model
 
         $rows[] = [['text' => '✖ Yok say', 'callback_data' => "sq:{$this->id}:x"]];
 
-        return $rows;
+        return [...$rows, ...$this->guestMessage->telegramMemberRows()];
     }
 
     public function isConfidentMatch(): bool

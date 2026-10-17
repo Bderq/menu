@@ -5,7 +5,10 @@ import * as LucideIcons from 'lucide-react';
 
 import MenuInteractionDrawer from '@/Components/MenuInteractionDrawer';
 import NowPlayingPeek from '@/Components/NowPlayingPeek';
+import TobaccoNoticeBar from '@/Components/TobaccoNoticeBar';
 import ConsentBanner from '@/Components/ConsentBanner';
+import { MemberProvider, useMember } from '@/Components/Member/MemberContext';
+import ProfileSheet from '@/Components/Member/ProfileSheet';
 
 import DefaultCampaignCard from '@/Components/Campaigns/DefaultCampaignCard';
 import PollPopup from '@/Components/Polls/PollPopup';
@@ -32,7 +35,7 @@ const getContrastColor = (hex) => {
     return luminance < 0.4 ? '#ffffff' : '#000000';
 };
 
-export default function Index({ menuData = {}, store = null, likedProductIds = [], visitorId, visitCount = 0, visitDaysCount = 0, activePoster = null }) {
+function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorId, visitCount = 0, visitDaysCount = 0, activePoster = null }) {
     const [likedIds, setLikedIds] = useState(likedProductIds);
     const [mainTab, setMainTab] = useState('campaign'); // 'campaign' | 'drink' | 'food'
     const [activeMainCategory, setActiveMainCategory] = useState(null);
@@ -60,6 +63,7 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
     })();
 
     const { trackClick, trackEvent, trackEventBeacon, toggleVote } = useTracking(resolvedTrackingCategoryId);
+    const { requireMember, handleMemberError, profileOpen, closeProfile } = useMember();
     const [drawerSource, setDrawerSource] = useState('button');
 
     // Dynamic Theme Color Implementation
@@ -71,7 +75,10 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
 
     const handleVote = (e, productId) => {
         e.stopPropagation();
-        
+        requireMember(() => sendVote(productId));
+    };
+
+    const sendVote = (productId) => {
         // Optimistic UI
         const isLiked = likedIds.includes(productId);
         if (isLiked) {
@@ -80,9 +87,10 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
             setLikedIds(prev => [...prev, productId]);
         }
 
-        toggleVote(productId).catch(() => {
+        toggleVote(productId).catch((error) => {
             // Revert on error
             setLikedIds(prev => isLiked ? [...prev, productId] : prev.filter(id => id !== productId));
+            handleMemberError(error.response?.status, error.response?.data, () => sendVote(productId));
         });
     };
 
@@ -940,7 +948,19 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 onMusicStatusChange={setHasMusicPlaying}
             />
 
+            {store?.show_tobacco_notice && <TobaccoNoticeBar />}
             <ConsentBanner />
+
+            {profileOpen && (
+                <ProfileSheet
+                    likedProducts={navigationProducts.filter((item) => likedIds.includes(item.id))}
+                    onOpenProduct={(item) => {
+                        closeProfile();
+                        setIsDrawerOpen(false);
+                        openDetails(item);
+                    }}
+                />
+            )}
 
             <PosterHost poster={activePoster} accent={store?.theme_color || undefined} onOpenChange={setIsPosterOpen} trackEvent={trackEvent} trackEventBeacon={trackEventBeacon} />
             <PollPopup storeSlug={store?.slug} visitorId={visitorId} suppressed={isPosterOpen} />
@@ -960,5 +980,14 @@ export default function Index({ menuData = {}, store = null, likedProductIds = [
                 }}
             />
         </StreetLayout >
+    );
+}
+
+// Üyelik bağlamı sayfanın tamamını sarar: beğeni, anket ve Ses Ver aynı giriş akışını kullanır.
+export default function Index({ membership = {}, member = null, ...props }) {
+    return (
+        <MemberProvider enabled={!!membership.enabled} googleClientId={membership.googleClientId} initialMember={member}>
+            <MenuIndex {...props} />
+        </MemberProvider>
     );
 }

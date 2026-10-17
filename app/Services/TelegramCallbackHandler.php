@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\GuestMessage;
 use App\Models\SongRequest;
+use Illuminate\Support\Facades\Log;
 
 class TelegramCallbackHandler
 {
@@ -16,6 +18,11 @@ class TelegramCallbackHandler
     {
         $callbackId = (string) $callback['id'];
         $user = trim(($callback['from']['first_name'] ?? '') . ' ' . ($callback['from']['last_name'] ?? '')) ?: 'Biri';
+
+        if (preg_match('/^mb:(\d+):([ayn-])$/', (string) ($callback['data'] ?? ''), $m)) {
+            $this->handleBan((int) $m[1], $m[2], $callbackId, (int) ($callback['message']['message_id'] ?? 0), $user);
+            return;
+        }
 
         if (!preg_match('/^sq:(\d+):(\d+|x)$/', (string) ($callback['data'] ?? ''), $m)) {
             $this->telegram->answerCallback($callbackId, '');
@@ -100,5 +107,57 @@ class TelegramCallbackHandler
                 . "\n" . TelegramService::escape($user) . ', ' . now()->format('H:i')
         );
         $this->telegram->answerCallback($callbackId, 'Sıraya eklendi ✅');
+    }
+
+    /**
+     * "🚫 Engelle" under a guest message: a = ask for confirmation, y = ban, n = back out.
+     * Only the buttons change; the message text stays as it was.
+     */
+    private function handleBan(int $guestMessageId, string $action, string $callbackId, int $telegramMessageId, string $user): void
+    {
+        $message = GuestMessage::with(['member', 'songRequest'])->find($guestMessageId);
+        $member = $message?->member;
+
+        if (!$member || !$telegramMessageId) {
+            $this->telegram->answerCallback($callbackId, 'Üye bulunamadı.');
+            return;
+        }
+
+        if ($action === '-' || ($action !== 'n' && $member->isBanned())) {
+            $this->telegram->editReplyMarkup($telegramMessageId, $this->keyboardFor($message));
+            $this->telegram->answerCallback($callbackId, "{$member->nickname} zaten engelli. Kaldırmak için admin paneli.");
+            return;
+        }
+
+        if ($action === 'a') {
+            $this->telegram->editReplyMarkup($telegramMessageId, [
+                [['text' => "✅ Evet, {$member->nickname} engellensin", 'callback_data' => "mb:{$message->id}:y"]],
+                [['text' => '↩️ Vazgeç', 'callback_data' => "mb:{$message->id}:n"]],
+            ]);
+            $this->telegram->answerCallback($callbackId, 'Emin misin?');
+            return;
+        }
+
+        if ($action === 'y') {
+            $member->update(['banned_at' => now()]);
+            Log::info("Member {$member->id} ({$member->nickname}) banned from Telegram by {$user}", ['guest_message_id' => $message->id]);
+        }
+
+        $this->telegram->editReplyMarkup($telegramMessageId, $this->keyboardFor($message));
+        $this->telegram->answerCallback($callbackId, $action === 'y'
+            ? "{$member->nickname} engellendi. İstekleri artık gelmeyecek."
+            : 'Vazgeçildi.');
+    }
+
+    /** The buttons this notification should show right now. */
+    private function keyboardFor(GuestMessage $message): array
+    {
+        $songRequest = $message->songRequest;
+
+        if ($songRequest?->isPending() && !empty($songRequest->candidates)) {
+            return $songRequest->setRelation('guestMessage', $message)->telegramKeyboard();
+        }
+
+        return $message->telegramMemberRows();
     }
 }

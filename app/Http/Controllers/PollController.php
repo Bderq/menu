@@ -8,6 +8,7 @@ use App\Models\PollVote;
 use App\Models\PollImpression;
 use App\Models\Store;
 use App\Models\Visitor;
+use App\Services\Members\MemberService;
 use App\Services\PollSchedulingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -51,9 +52,9 @@ class PollController extends Controller
             return response()->json(null);
         }
 
-        // Check if visitor already voted
+        // Check if visitor (or the member, from any of their devices) already voted
         $hasVoted = PollVote::where('poll_id', $poll->id)
-            ->where('visitor_id', $visitorId)
+            ->where(fn ($q) => $this->whereVoter($q, $visitorId, MemberService::current($request)))
             ->exists();
 
         if ($hasVoted) {
@@ -107,13 +108,26 @@ class PollController extends Controller
             ->where('poll_id', $poll->id)
             ->firstOrFail();
 
+        $member = MemberService::current($request);
+
+        if ($member && PollVote::where('poll_id', $poll->id)->where('member_id', $member->id)->exists()) {
+            return response()->json(['message' => 'Zaten oy kullandınız.'], 409);
+        }
+
+        // Silent ban: show the results as if the vote landed.
+        if ($member?->isBanned()) {
+            return $this->getPollResults($poll);
+        }
+
         try {
-            PollVote::create([
+            // member_id only when there is one: guests' votes look exactly as before membership.
+            PollVote::create(array_filter([
                 'poll_id' => $poll->id,
                 'poll_option_id' => $option->id,
                 'visitor_id' => $visitorId,
                 'store_id' => $store->id,
-            ]);
+                'member_id' => $member?->id,
+            ], fn ($value) => $value !== null));
         } catch (\Exception $e) {
             return response()->json(['message' => 'Zaten oy kullandınız.'], 409);
         }
@@ -136,7 +150,7 @@ class PollController extends Controller
         ]);
 
         $polls = Poll::activeNow($store->id)
-            ->with(['options', 'votes' => fn($q) => $q->where('visitor_id', $visitorId)])
+            ->with(['options', 'votes' => fn($q) => $q->where(fn ($q) => $this->whereVoter($q, $visitorId, MemberService::current($request)))])
             ->get();
 
         return response()->json($polls->map(function ($poll) {
@@ -180,5 +194,17 @@ class PollController extends Controller
                 'percentage' => $total > 0 ? round((($results[$o->id] ?? 0) / $total) * 100) : 0,
             ]),
         ]);
+    }
+
+    /** Votes cast from this device, or by this member from any device. */
+    private function whereVoter($query, $visitorId, ?\App\Models\Member $member)
+    {
+        $query->where('visitor_id', $visitorId);
+
+        if ($member) {
+            $query->orWhere('member_id', $member->id);
+        }
+
+        return $query;
     }
 }

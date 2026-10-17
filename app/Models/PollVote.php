@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class PollVote extends Model
 {
-    protected $fillable = ['poll_id', 'poll_option_id', 'visitor_id', 'store_id'];
+    protected $fillable = ['poll_id', 'poll_option_id', 'visitor_id', 'store_id', 'member_id'];
 
     public function poll()
     {

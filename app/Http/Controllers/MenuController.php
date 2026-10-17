@@ -14,9 +14,10 @@ class MenuController extends Controller
         $menuData = $menuService->getFormattedMenuData($store);
 
         $visitorId = $request->tracking_visitor_id;
-        $likedProductIds = $visitorId 
-            ? \App\Models\Vote::where('visitor_id', $visitorId)->pluck('product_id')->toArray() 
-            : [];
+        $member = \App\Services\Members\MemberService::current($request);
+        $likedProductIds = $member
+            ? \App\Models\Vote::where('member_id', $member->id)->pluck('product_id')->toArray()
+            : ($visitorId ? \App\Models\Vote::where('visitor_id', $visitorId)->pluck('product_id')->toArray() : []);
 
         $visitCount = $visitorId
             ? \App\Models\Visit::where('visitor_id', $visitorId)
@@ -39,7 +40,7 @@ class MenuController extends Controller
             $visitDaysCount = max(2, $visitDaysCount);
         }
 
-        $activePoster = \App\Models\Poster::getActive();
+        $activePoster = \App\Models\Poster::getActive($store);
 
         return Inertia::render('Menu/Index', [
             'menuData' => $menuData,
@@ -49,17 +50,31 @@ class MenuController extends Controller
             'visitCount' => $visitCount,
             'visitDaysCount' => $visitDaysCount,
             'activePoster' => $activePoster,
+            'membership' => [
+                'enabled' => \App\Services\Members\Membership::enabled($request),
+                'googleClientId' => config('members.google.client_id'),
+            ],
+            'member' => \App\Services\Members\MemberService::publicPayload($member),
         ]);
     }
 
-    public function nowPlaying($store_slug, \App\Services\SpotifyService $spotifyService)
+    public function nowPlaying(Request $request, $store_slug, \App\Services\SpotifyService $spotifyService, \App\Services\SongVoteService $songVotes, \App\Services\Members\RequestedByService $requestedBy)
     {
         try {
             $store = \App\Models\Store::where('slug', $store_slug)->firstOrFail();
             $track = $spotifyService->getNowPlaying($store);
 
             if ($track) {
-                return [
+                // This endpoint skips TrackVisitor (10s polling), so read the cookie visitor directly.
+                $visitor = $songVotes->visitorFromRequest($request);
+                $votes = $songVotes->summary(
+                    $store,
+                    $track['track_key'] ?? null,
+                    $visitor?->id,
+                );
+
+                return $votes + $requestedBy->forTrack($store, $track['uri'] ?? null, $visitor?->member_id) + [
+                    'track_key' => $track['track_key'] ?? null,
                     'artist' => $track['artist'] ?? 'Unknown',
                     'track' => $track['name'] ?? 'Unknown',
                     'album' => $track['album'] ?? '',

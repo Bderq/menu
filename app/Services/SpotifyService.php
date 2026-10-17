@@ -159,8 +159,16 @@ class SpotifyService
         $seconds = floor(($durationMs % 60000) / 1000);
         $duration = sprintf('%02d:%02d', $minutes, $seconds);
 
+        // Votes attach to the recording, not the release: ISRC folds the album,
+        // single and remaster copies of a song into one key. Local files have neither.
+        $isrc = strtoupper((string) ($track['external_ids']['isrc'] ?? ''));
+        $trackKey = $isrc !== ''
+            ? "isrc:{$isrc}"
+            : (! empty($track['id']) ? "spotify:{$track['id']}" : null);
+
         return [
             'is_playing' => $isPlaying,
+            'track_key' => $trackKey,
             'name' => $track['name'] ?? 'Unknown',
             'artist' => collect($track['artists'] ?? [])->pluck('name')->implode(', '),
             'album_art' => $track['album']['images'][0]['url'] ?? null,
@@ -169,6 +177,7 @@ class SpotifyService
             'duration_ms' => (int) $durationMs,
             'progress_ms' => (int) ($track['progress_ms'] ?? 0),
             'url' => $track['external_urls']['spotify'] ?? null,
+            'uri' => $track['uri'] ?? null,
         ];
     }
 }
