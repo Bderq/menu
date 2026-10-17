@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Interaction;
 use App\Models\Product;
+use App\Models\SongVote;
 use App\Models\Store;
 use App\Models\Visit;
 use App\Models\Visitor;
@@ -53,6 +54,19 @@ class PruneAnalyticsTest extends TestCase
         $this->assertDatabaseMissing('visitors', ['id' => $orphanOld->id]);
         // $old was seen 100 days ago, inside the 180-day visitor window → kept even though its visit was pruned.
         $this->assertDatabaseHas('visitors', ['id' => $old->id]);
+    }
+
+    public function test_visitor_with_a_song_vote_is_kept(): void
+    {
+        $store = Store::create(['name' => 'G', 'slug' => 'gorukle', 'theme_color' => '#fff']);
+        $voter = $this->visitor(400);
+        $stranger = $this->visitor(400);
+        SongVote::create(['store_id' => $store->id, 'visitor_id' => $voter->id, 'track_key' => 'isrc:X', 'track_name' => 'a', 'artist' => 'b', 'vote' => 1]);
+
+        $this->artisan('analytics:prune')->assertSuccessful();
+
+        $this->assertDatabaseHas('visitors', ['id' => $voter->id]);
+        $this->assertDatabaseMissing('visitors', ['id' => $stranger->id]);
     }
 
     public function test_dry_run_deletes_nothing(): void

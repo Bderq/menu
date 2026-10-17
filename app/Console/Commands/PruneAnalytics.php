@@ -44,6 +44,7 @@ class PruneAnalytics extends Command
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('visits')->whereColumn('visits.visitor_id', 'visitors.id'))
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('votes')->whereColumn('votes.visitor_id', 'visitors.id'))
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('poll_votes')->whereColumn('poll_votes.visitor_id', 'visitors.id'))
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('song_votes')->whereColumn('song_votes.visitor_id', 'visitors.id'))
                 ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('google_review_interactions')->whereColumn('google_review_interactions.visitor_id', 'visitors.id')),
         ];
 
