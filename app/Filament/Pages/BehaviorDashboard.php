@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\HasAnalyticsFilters;
 use App\Filament\Widgets\CategoryEngagementTable;
 use App\Filament\Widgets\DietFilterStat;
+use App\Filament\Widgets\DrawerOpenStat;
 use App\Filament\Widgets\FoodDrinkByHourChart;
 use App\Filament\Widgets\MainTabClicksStat;
 use App\Filament\Widgets\PosterFunnelTable;
@@ -35,6 +36,7 @@ class BehaviorDashboard extends Dashboard
             MainTabClicksStat::class,
             SessionDepthStat::class,
             DietFilterStat::class,
+            DrawerOpenStat::class,
             CategoryEngagementTable::class,
             FoodDrinkByHourChart::class,
             ProductDwellTable::class,

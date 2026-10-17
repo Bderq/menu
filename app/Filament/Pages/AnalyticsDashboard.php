@@ -11,6 +11,7 @@ use App\Filament\Widgets\HeatmapWeekHour;
 use App\Filament\Widgets\ReturningVisitorStat;
 use App\Filament\Widgets\ReturnWithinDayStat;
 use App\Filament\Widgets\SongRequestStat;
+use App\Filament\Widgets\SongVoteTable;
 use App\Filament\Widgets\TableQrActivityTable;
 use App\Filament\Widgets\TopInteractionsTable;
 use App\Filament\Widgets\TopLikesTable;
@@ -48,6 +49,7 @@ class AnalyticsDashboard extends Dashboard
             TopInteractionsTable::class,
             CampaignFunnelTable::class,
             SongRequestStat::class,
+            SongVoteTable::class,
             // 2.5 Sadakat ve Memnuniyet
             ReturningVisitorStat::class,
             VisitorSourcesTable::class,
