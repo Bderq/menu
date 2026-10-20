@@ -21,6 +21,7 @@ class GuestMessage extends Model
         'read_at',
         'member_id',
         'is_suppressed',
+        'telegram_message_id',
     ];
 
     protected $casts = [

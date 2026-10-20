@@ -24,7 +24,7 @@ class TelegramService
     /**
      * Send an HTML message to the configured chat. Returns the Telegram message id.
      */
-    public function sendMessage(string $html, ?array $inlineKeyboard = null): int
+    public function sendMessage(string $html, ?array $inlineKeyboard = null, ?int $replyToMessageId = null): int
     {
         $payload = [
             'chat_id' => $this->chatId,
@@ -34,6 +34,10 @@ class TelegramService
 
         if ($inlineKeyboard !== null) {
             $payload['reply_markup'] = ['inline_keyboard' => $inlineKeyboard];
+        }
+
+        if ($replyToMessageId !== null) {
+            $payload['reply_parameters'] = ['message_id' => $replyToMessageId, 'allow_sending_without_reply' => true];
         }
 
         $response = $this->call('sendMessage', $payload);
@@ -85,7 +89,7 @@ class TelegramService
             ->post("https://api.telegram.org/bot{$this->botToken}/getUpdates", [
                 'offset' => $offset,
                 'timeout' => $timeoutSeconds,
-                'allowed_updates' => ['callback_query'],
+                'allowed_updates' => ['callback_query', 'message'],
             ])
             ->throw()
             ->json('result', []);
@@ -101,7 +105,7 @@ class TelegramService
         return $this->call('setWebhook', [
             'url' => $url,
             'secret_token' => $secret,
-            'allowed_updates' => ['callback_query'],
+            'allowed_updates' => ['callback_query', 'message'],
             'drop_pending_updates' => true,
         ])->json();
     }

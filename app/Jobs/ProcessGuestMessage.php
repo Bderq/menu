@@ -39,11 +39,27 @@ class ProcessGuestMessage implements ShouldQueue
         if (! $request) {
             $detection = $detector->detect($message->content);
 
+            // Gemini düştüyse (null) ham metinle Spotify'da ara; sonuç varsa yine buton gönder.
+            if (! $detection && $store->hasSpotify()) {
+                $candidates = $spotify->searchTracks($store, $message->content);
+
+                if ($candidates) {
+                    $request = SongRequest::create([
+                        'guest_message_id' => $message->id,
+                        'store_id' => $store->id,
+                        'candidates' => $candidates,
+                        'status' => SongRequest::STATUS_PENDING,
+                    ]);
+                }
+            }
+        }
+
+        if (! $request) {
             if (! $detection || ! $detection['is_song_request'] || ! $store->hasSpotify()) {
-                $telegram->sendMessage(
+                $message->update(['telegram_message_id' => $telegram->sendMessage(
                     $this->plainText($message, $detection['is_song_request'] ?? false),
                     $message->telegramMemberRows() ?: null,
-                );
+                )]);
 
                 return;
             }
@@ -68,6 +84,7 @@ class ProcessGuestMessage implements ShouldQueue
                 $message->telegramMemberRows() ?: null,
             );
             $request->update(['status' => SongRequest::STATUS_NOT_FOUND, 'telegram_message_id' => $messageId]);
+            $message->update(['telegram_message_id' => $messageId]);
 
             return;
         }
@@ -78,6 +95,7 @@ class ProcessGuestMessage implements ShouldQueue
         );
 
         $request->update(['telegram_message_id' => $messageId]);
+        $message->update(['telegram_message_id' => $messageId]);
     }
 
     private function plainText(GuestMessage $message, bool $songRequestWithoutSpotify): string

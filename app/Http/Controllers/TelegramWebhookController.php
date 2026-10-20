@@ -16,6 +16,18 @@ class TelegramWebhookController extends Controller
 
         abort_unless($expected !== '' && hash_equals($expected, $given), 403);
 
+        $message = $request->input('message');
+
+        if (is_array($message)) {
+            try {
+                $handler->handleMessage($message);
+            } catch (\Throwable $e) {
+                Log::error('Telegram mesajı işlenemedi: ' . $e->getMessage());
+            }
+
+            return response()->noContent();
+        }
+
         $callback = $request->input('callback_query');
 
         if (!is_array($callback)) {

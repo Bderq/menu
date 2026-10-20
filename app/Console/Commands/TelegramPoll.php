@@ -36,6 +36,16 @@ class TelegramPoll extends Command
                 $offset = $update['update_id'] + 1;
                 Cache::forever(self::OFFSET_KEY, $offset);
 
+                if (isset($update['message'])) {
+                    try {
+                        $handler->handleMessage($update['message']);
+                    } catch (\Throwable $e) {
+                        Log::error('Telegram mesajı işlenemedi: ' . $e->getMessage());
+                    }
+
+                    continue;
+                }
+
                 if (!isset($update['callback_query'])) {
                     continue;
                 }

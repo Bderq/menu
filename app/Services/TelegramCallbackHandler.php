@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\GuestMessage;
 use App\Models\SongRequest;
+use App\Jobs\ProcessGuestMessage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class TelegramCallbackHandler
@@ -12,6 +14,51 @@ class TelegramCallbackHandler
         private readonly SpotifyService $spotify,
         private readonly TelegramService $telegram,
     ) {
+    }
+
+    /**
+     * ".r" sent as a reply to one of the bot's notifications re-runs that guest message
+     * through ProcessGuestMessage. The old notification is left untouched.
+     */
+    public function handleMessage(array $message): void
+    {
+        if (trim((string) ($message['text'] ?? '')) !== '.r') {
+            return;
+        }
+
+        $chatId = (string) ($message['chat']['id'] ?? '');
+        $replied = $message['reply_to_message'] ?? null;
+
+        if ($chatId === '' || $chatId !== (string) config('services.telegram.chat_id')
+            || !is_array($replied) || empty($replied['from']['is_bot'])) {
+            return;
+        }
+
+        $telegramId = (int) ($replied['message_id'] ?? 0);
+        $replyTo = (int) ($message['message_id'] ?? 0) ?: null;
+
+        $guestMessage = GuestMessage::where('telegram_message_id', $telegramId)->first()
+            ?? SongRequest::where('telegram_message_id', $telegramId)->first()?->guestMessage;
+
+        if (!$guestMessage) {
+            $this->telegram->sendMessage('⚠️ Bu mesaj yeniden işlenemiyor (kaydı bulunamadı).', null, $replyTo);
+            return;
+        }
+
+        $songRequest = $guestMessage->songRequest;
+
+        if ($songRequest && in_array($songRequest->status, [SongRequest::STATUS_QUEUED, SongRequest::STATUS_PROCESSING], true)) {
+            $this->telegram->sendMessage('ℹ️ Bu istek zaten sıraya eklenmiş, yeniden işlenmedi.', null, $replyTo);
+            return;
+        }
+
+        if (!Cache::add("tg-reprocess:{$guestMessage->id}", 1, 30)) {
+            return;
+        }
+
+        $songRequest?->delete();
+
+        ProcessGuestMessage::dispatchSync($guestMessage->fresh());
     }
 
     public function handle(array $callback): void

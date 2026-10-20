@@ -38,7 +38,8 @@ TXT;
         }
 
         try {
-            $response = Http::timeout(30)
+            $response = Http::timeout(10)
+                ->retry(2, 500, throw: false)
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                     'contents' => [[
