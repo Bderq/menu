@@ -35,6 +35,8 @@ class DartMatchService
 
     private const EVENTS_SHOWN = 6;
 
+    private const HISTORY_SHOWN = 15;
+
     public function __construct(
         private readonly DartEngine $engine,
         private readonly NicknameService $nicknames,
@@ -441,6 +443,7 @@ class DartMatchService
             'can_undo' => $canUndo,
             'last_throw' => $last ? ['player_id' => $last['player_id'], 'label' => $last['label'], 'bust' => $last['bust']] : null,
             'events' => $events,
+            'history' => array_slice($state->history, -self::HISTORY_SHOWN),
             'winner_id' => $match->winner_player_id,
         ];
     }

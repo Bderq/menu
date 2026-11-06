@@ -81,6 +81,7 @@ class DartEngine
         $turnsStarted = 0;
         $winner = null;
         $lastThrow = null;
+        $history = [];
 
         foreach ($throws as $throw) {
             $pid = $throw['player_id'];
@@ -147,6 +148,8 @@ class DartEngine
                 'bust' => $bust,
             ];
 
+            $history[] = ['player_id' => $pid, 'label' => $lastThrow['label'], 'bust' => $bust];
+
             if ($bust) {
                 // The whole turn is void: back to the score it started with, turn ends now.
                 $p['points_scored'] -= $turn['points'];
@@ -189,7 +192,7 @@ class DartEngine
         if ($winner !== null) {
             return new DartState(
                 DartEngine::STATUS_FINISHED, $players, null, $turnsStarted, 1, $this->turnView($turn),
-                $winner, $events, count($throws), $lastThrow, $active,
+                $winner, $events, count($throws), $lastThrow, $active, $history,
             );
         }
 
@@ -210,7 +213,7 @@ class DartEngine
 
         return new DartState(
             DartEngine::STATUS_PLAYING, $players, $current, $turnNo, $dartNo, $view,
-            null, $events, count($throws), $lastThrow, $active,
+            null, $events, count($throws), $lastThrow, $active, $history,
         );
     }
 

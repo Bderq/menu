@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Filter, MessageSquare, Send, X, Check, Zap, AlertTriangle, Wheat, Egg, Milk, Bean, Nut, Droplets, Fish, HelpCircle, Leaf, Flame, FlaskConical, Flower, Music, ClipboardList } from 'lucide-react';
+import { Filter, MessageSquare, Send, X, Check, Zap, AlertTriangle, Wheat, Egg, Milk, Bean, Nut, Droplets, Fish, HelpCircle, Leaf, Flame, FlaskConical, Flower, Music, ClipboardList, Target } from 'lucide-react';
 import PollDrawerTab from './Polls/PollDrawerTab';
 import { useSongVote, syncSongVotes, SongVoteRow } from './SongVote';
 import MemberStrip from './Member/MemberStrip';
@@ -10,8 +10,8 @@ import { useMember } from './Member/MemberContext';
 // Ses Ver üyelikle birlikte açılır: üyelik kapalıyken (MEMBERS_ENFORCE / test modu) sekme
 // görünür kalır ama yazı alanı ve gönder butonu kilitli durur.
 
-export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venueName = "MEKAN", isOpen, onOpen, onClose, hasMusicPlaying = false, visitorId, initialTab = 'filters', reviewInteractionId = null, trackEvent, openSource = 'button' }) {
-    const [activeTab, setActiveTab] = useState(initialTab); // 'filters' | 'feedback' | 'survey'
+export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venueName = "MEKAN", isOpen, onOpen, onClose, hasMusicPlaying = false, visitorId, initialTab = 'filters', reviewInteractionId = null, trackEvent, openSource = 'button', showDarts = false }) {
+    const [activeTab, setActiveTab] = useState(initialTab); // 'filters' | 'feedback' | 'survey' | 'dart'
 
     useEffect(() => {
         if (isOpen && initialTab) {
@@ -342,14 +342,25 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                         >
                                             <MessageSquare size={20} strokeWidth={2.5} /> Ses Ver
                                         </button>
-                                        <button
-                                            onClick={() => switchTab('survey')}
-                                            className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
-                                            ${activeTab === 'survey' ? 'bg-pub-gold text-pitch-black rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
-                                            style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}
-                                        >
-                                            <ClipboardList size={18} strokeWidth={2.5} /> Anket
-                                        </button>
+                                        {showDarts ? (
+                                            <button
+                                                onClick={() => switchTab('dart')}
+                                                className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
+                                                ${activeTab === 'dart' ? 'bg-pub-gold text-pitch-black rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
+                                                style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}
+                                            >
+                                                <Target size={18} strokeWidth={2.5} /> Dart
+                                            </button>
+                                        ) : (
+                                            <button
+                                                onClick={() => switchTab('survey')}
+                                                className={`flex-1 py-3 font-heading text-base sm:text-lg uppercase tracking-tight flex items-center justify-center gap-1.5 transition-all clip-path-slant
+                                                ${activeTab === 'survey' ? 'bg-pub-gold text-pitch-black rotate-1 translate-y-1' : 'bg-white text-pitch-black/50 hover:bg-gray-200 rotate-0'}`}
+                                                style={{ clipPath: 'polygon(5% 0, 100% 0, 95% 100%, 0% 100%)' }}
+                                            >
+                                                <ClipboardList size={18} strokeWidth={2.5} /> Anket
+                                            </button>
+                                        )}
                                     </div>
 
                                     <MemberStrip />
@@ -467,6 +478,27 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                                                         </AnimatePresence>
                                                     </div>
 
+                                                </motion.div>
+                                            ) : activeTab === 'dart' && showDarts ? (
+                                                <motion.div
+                                                    key="dart"
+                                                    initial={{ opacity: 0, x: 20 }}
+                                                    animate={{ opacity: 1, x: 0 }}
+                                                    exit={{ opacity: 0, x: -20 }}
+                                                    className="space-y-6"
+                                                >
+                                                    <div className="bg-white border-4 border-pitch-black p-6 shadow-[8px_8px_0_0_#ffb000] -rotate-1">
+                                                        <h3 className="font-heading text-3xl uppercase mb-2 leading-none">Dart</h3>
+                                                        <p className="font-mono text-xs text-pitch-black/70 font-bold leading-relaxed">
+                                                            Oda kur, kodu arkadaşlarına ver. Herkes kendi telefonundan okunu girer, skoru ve istatistiği biz tutarız.
+                                                        </p>
+                                                    </div>
+                                                    <a
+                                                        href={`/${storeSlug}/dart`}
+                                                        className="block text-center bg-pub-gold border-4 border-pitch-black shadow-[5px_5px_0_0_#000] py-5 font-heading text-2xl uppercase text-pitch-black active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
+                                                    >
+                                                        Dart oyna
+                                                    </a>
                                                 </motion.div>
                                             ) : activeTab === 'survey' ? (
                                                 <motion.div

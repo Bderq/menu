@@ -57,7 +57,7 @@ class DartMatchTest extends TestCase
         $this->asDevice($host)->get('/floyd/dart?oda=4821')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Dart/Index', false) // the React page itself arrives in P4
+                ->component('Dart/Index')
                 ->where('prefillCode', '4821')
                 ->where('resumeCode', null)
                 ->where('member.nickname', 'Kaan37')

@@ -10,6 +10,7 @@ namespace App\Services\Darts;
  * turn        = [player_id, turn_no, darts[{segment, multiplier, score}], points, start_remaining]
  * events      = chronological list of [type, player_id, ...] (see DartEngine)
  * lastThrow   = [player_id, segment, multiplier, label, bust] | null
+ * history     = every throw in order: [player_id, label, bust] (bust = this dart ended the turn in a bust)
  */
 class DartState
 {
@@ -31,6 +32,7 @@ class DartState
         public readonly int $throwCount,
         public readonly ?array $lastThrow,
         public readonly int $activePlayers,
+        public readonly array $history = [],
     ) {}
 
     public function isFinished(): bool

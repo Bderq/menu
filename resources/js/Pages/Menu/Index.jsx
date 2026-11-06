@@ -940,6 +940,7 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
                 reviewInteractionId={reviewInteractionId}
                 trackEvent={trackEvent}
                 openSource={drawerSource}
+                showDarts={!!store?.show_darts}
             />
 
             <NowPlayingPeek

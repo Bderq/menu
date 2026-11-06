@@ -391,4 +391,15 @@ class DartEngineTest extends TestCase
         $this->assertSame('25', DartEngine::label(25, 1));
         $this->assertSame('Iska', DartEngine::label(0, 1));
     }
+
+    public function test_history_lists_every_dart_and_flags_the_one_that_busted(): void
+    {
+        $s = $this->play([[1, '20'], [1, 'T20'], [2, 'D5']], 70, true);
+
+        $this->assertSame([
+            ['player_id' => 1, 'label' => '20', 'bust' => false],
+            ['player_id' => 1, 'label' => 'T20', 'bust' => true],
+            ['player_id' => 2, 'label' => 'D5', 'bust' => false],
+        ], $s->history);
+    }
 }
