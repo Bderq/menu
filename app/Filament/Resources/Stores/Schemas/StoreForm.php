@@ -23,6 +23,10 @@ class StoreForm
                     ->label('Tütün mamülleri şeridi')
                     ->helperText('Menünün altında "Tütün Mamülleri Parakende Satış Fiyatı Üzerinden Satılmaktadır." yazısı akar.')
                     ->default(false),
+                \Filament\Forms\Components\Toggle::make('show_darts')
+                    ->label('Dart skor modülü')
+                    ->helperText('Açıkken menü çekmecesinde Anket yerine "Dart" sekmesi çıkar; misafirler oda kurup dart skorunu kendi telefonundan tutar.')
+                    ->default(false),
                 \Filament\Schemas\Components\Section::make('Spotify Integration')
                     ->description('Enter Spotify API credentials for this specific branch.')
                     ->schema([

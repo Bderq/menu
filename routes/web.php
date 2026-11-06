@@ -34,6 +34,30 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
             ->middleware([\App\Http\Middleware\EnsureMember::class, 'throttle:poll-vote']);
     });
 
+    // Floyd's dart scoreboard: rooms, throws and a 2s poll. Every route 404s while stores.show_darts is off.
+    // Poll and throws skip TrackVisitor (a poll must not open a visit every 2s): the device is read from the cookie.
+    Route::prefix('api/{store_slug}/dart/matches')->controller(\App\Http\Controllers\DartMatchController::class)->group(function () {
+        Route::post('/', 'create')->middleware('throttle:dart-create')->name('api.dart.create');
+        Route::post('/join', 'join')->middleware('throttle:dart-join')->name('api.dart.join');
+        Route::get('/{code}', 'show')->where('code', '[0-9]{4}')
+            ->withoutMiddleware(\App\Http\Middleware\TrackVisitor::class)
+            ->middleware('throttle:dart-poll')
+            ->name('api.dart.show');
+        Route::post('/{code}/throw', 'throwDart')->where('code', '[0-9]{4}')
+            ->withoutMiddleware(\App\Http\Middleware\TrackVisitor::class)
+            ->middleware('throttle:dart-throw')
+            ->name('api.dart.throw');
+
+        Route::middleware('throttle:dart-throw')->where(['code' => '[0-9]{4}'])->group(function () {
+            Route::patch('/{code}/settings', 'settings')->name('api.dart.settings');
+            Route::post('/{code}/start', 'start')->name('api.dart.start');
+            Route::post('/{code}/undo', 'undo')->name('api.dart.undo');
+            Route::post('/{code}/withdraw', 'withdraw')->name('api.dart.withdraw');
+            Route::post('/{code}/end', 'end')->name('api.dart.end');
+            Route::post('/{code}/leave', 'leave')->name('api.dart.leave');
+        });
+    });
+
     Route::prefix('api/member')->group(function () {
         Route::post('/google', [\App\Http\Controllers\MemberController::class, 'google'])
             ->middleware('throttle:member-login')
@@ -50,6 +74,10 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
             ->middleware('throttle:nickname')
             ->name('api.member.nickname');
     });
+
+    Route::get('/{store_slug}/dart', [\App\Http\Controllers\DartController::class, 'index'])
+        ->middleware(\App\Http\Middleware\MembershipTestMode::class)
+        ->name('dart.index');
 
     Route::get('/{store_slug}', [MenuController::class, 'index'])
         ->middleware(\App\Http\Middleware\MembershipTestMode::class)

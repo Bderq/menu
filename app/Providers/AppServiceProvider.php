@@ -81,6 +81,23 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by('nickname:'.($request->cookie('qr_menu_visitor_id') ?: $request->ip()));
         });
 
+        // Dart scoreboard. Keyed by the visitor cookie, not the IP: the whole venue shares one wifi IP.
+        // A 2s poll is ~30/min per phone, hence the roomy poll limit.
+        $dartLimit = function (string $name, int $perMinute, int $decay = 1, ?string $message = null) {
+            RateLimiter::for($name, function (Request $request) use ($name, $perMinute, $decay, $message) {
+                $who = $request->cookie('qr_menu_visitor_id') ?: $request->ip();
+
+                return Limit::perMinutes($decay, $perMinute)
+                    ->by("{$name}:{$who}:{$request->route('store_slug')}")
+                    ->response(fn () => response()->json(['message' => $message ?? 'Çok hızlı gidiyorsun, birkaç saniye sonra tekrar dene.'], 429));
+            });
+        };
+
+        $dartLimit('dart-create', 5, 10, 'Çok fazla oda açtın, biraz sonra tekrar dene.');
+        $dartLimit('dart-join', 20);
+        $dartLimit('dart-throw', 90);
+        $dartLimit('dart-poll', 120);
+
         RateLimiter::for('poll-vote', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip() . $request->route('store_slug'))->response(function () {
                 return response()->json(['message' => 'Çok fazla oy kullandın.'], 429);
