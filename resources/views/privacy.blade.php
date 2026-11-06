@@ -82,9 +82,9 @@
                 <td>İşletmenin talep kayıtları süresince.</td>
             </tr>
             <tr id="dart">
-                <td><strong>Dart maçı verisi</strong> (dart skor modülünün açık olduğu mekânlarda)<br>Oda kodu, rumuz veya yazdığınız misafir adı, her okun bölgesi ve çarpanı, maç sonucu.</td>
-                <td>Dart skorunu tutmak; maç bitince, en az iki üyenin oynadığı maçların üyenin kendi profilinde (yalnızca kendisine görünen) istatistiğe işlenmesi. Odadaki diğer oyuncular rumuzunuzu veya misafir adınızı görür.</td>
-                <td>İstatistiğe işlenen maçlar üyelik sürdükçe saklanır; hesabınızı silerseniz maçtaki adınız "Eski üye" olur. Yarım kalan, iptal edilen ve istatistiğe işlenmeyen maçlar (misafirli veya tek üyeli maçlar dâhil) 30 gün sonra silinir.</td>
+                <td><strong>Dart maçı verisi</strong> (dart skor modülünün açık olduğu mekânlarda)<br>Oda kodu, rumuzunuz, her okun bölgesi ve çarpanı, maç sonucu. Dart oynamak üyelik gerektirir.</td>
+                <td>Dart skorunu tutmak; maç bitince, en az iki üyenin oynadığı maçların üyenin kendi profilinde (yalnızca kendisine görünen) istatistiğe işlenmesi. Odadaki diğer oyuncular rumuzunuzu görür.</td>
+                <td>İstatistiğe işlenen maçlar üyelik sürdükçe saklanır; hesabınızı silerseniz maçtaki adınız "Eski üye" olur. Yarım kalan, iptal edilen ve istatistiğe işlenmeyen maçlar (tek üyeli maçlar dâhil) 30 gün sonra silinir.</td>
             </tr>
             <tr>
                 <td><strong>Beğeni, anket oyu, şarkı oyu (👍/👎), Google yorum etkileşimi</strong></td>

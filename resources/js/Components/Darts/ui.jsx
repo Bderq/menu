@@ -34,13 +34,12 @@ export function Btn({ variant = 'gold', size = 'md', className = '', ...rest }) 
     );
 }
 
-export function Badge({ member, dark = false }) {
-    const tone = member
-        ? (dark ? 'bg-pitch-black text-pub-gold border-pitch-black' : 'bg-pub-gold border-pitch-black')
-        : 'bg-white text-pitch-black/60 border-pitch-black/50';
+// Dart üyelere açık: rozet yalnızca üyelik kapalıyken katılabilen misafiri işaretler, üyede gürültü yapmaz.
+export function Badge({ member }) {
+    if (member) return null;
     return (
-        <span className={`font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 border-2 whitespace-nowrap ${tone}`}>
-            {member ? 'Üye' : 'Misafir'}
+        <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 border-2 whitespace-nowrap bg-white text-pitch-black/60 border-pitch-black/50">
+            Misafir
         </span>
     );
 }

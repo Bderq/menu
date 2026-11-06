@@ -90,12 +90,12 @@ class DartProfileTest extends TestCase
             ->assertJsonPath('darts.opponents', []);
     }
 
-    public function test_guest_matches_and_unfinished_matches_never_reach_the_profile(): void
+    public function test_unfinished_matches_never_reach_the_profile(): void
     {
         $kaan = $this->member('kaan', 'Kaan37');
-        $guest = $this->guest();
+        $ali = $this->member('ali', 'Ali');
         $code = $this->createRoom($kaan)->json('match.code');
-        $this->joinRoom($guest, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($ali, $code)->assertOk();
         $this->act($kaan, $code, 'start')->assertOk();
         $this->toss($kaan, $code, 20, 3)->assertOk();
         $this->act($kaan, $code, 'end')->assertOk();
@@ -115,10 +115,10 @@ class DartProfileTest extends TestCase
     {
         $kaan = $this->member('kaan', 'Kaan37');
         $deniz = $this->member('deniz', 'Deniz');
-        $guest = $this->guest();
+        $guest = $this->member('ali', 'Ali');
         $code = $this->createRoom($kaan)->json('match.code');
         $this->joinRoom($deniz, $code)->assertOk();
-        $this->joinRoom($guest, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($guest, $code)->assertOk();
         $this->asDevice($kaan)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
         $this->act($kaan, $code, 'start')->assertOk();
 

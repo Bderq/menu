@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Store;
 use App\Services\Darts\DartException;
 use App\Services\Darts\DartMatchService;
+use App\Services\Members\Membership;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class DartMatchController extends Controller
     {
         $request->validate(['name' => ['nullable', 'string', 'max:100']]);
 
-        return $this->run($request, $store_slug, fn ($store, $visitor, $member) => $this->darts->create($store, $visitor, $member, $request->input('name')));
+        return $this->run($request, $store_slug, fn ($store, $visitor, $member) => $this->darts->create($store, $visitor, $member, $request->input('name')), membersOnly: true);
     }
 
     public function join(Request $request, string $store_slug): JsonResponse
@@ -28,7 +29,7 @@ class DartMatchController extends Controller
             'name' => ['nullable', 'string', 'max:100'],
         ], ['code.*' => 'Oda kodu 4 haneli olmalı.']);
 
-        return $this->run($request, $store_slug, fn ($store, $visitor, $member) => $this->darts->join($store, $visitor, $member, $data['code'], $data['name'] ?? null));
+        return $this->run($request, $store_slug, fn ($store, $visitor, $member) => $this->darts->join($store, $visitor, $member, $data['code'], $data['name'] ?? null), membersOnly: true);
     }
 
     public function show(Request $request, string $store_slug, string $code): JsonResponse
@@ -89,7 +90,7 @@ class DartMatchController extends Controller
     }
 
     /** @param  Closure(Store, \App\Models\Visitor, ?\App\Models\Member): array<string, mixed>  $action */
-    private function run(Request $request, string $store_slug, Closure $action): JsonResponse
+    private function run(Request $request, string $store_slug, Closure $action, bool $membersOnly = false): JsonResponse
     {
         $store = Store::where('slug', $store_slug)->firstOrFail();
         abort_unless($store->show_darts, 404);
@@ -98,6 +99,12 @@ class DartMatchController extends Controller
 
         if (! $visitor) {
             return response()->json(['message' => 'Sayfayı yenileyip tekrar dene.'], 400);
+        }
+
+        // With membership on, taking a seat needs a member. EnsureMember already turned away anyone not logged in
+        // or without a nickname; this catches what is left (a banned member, whom actor() treats as nobody).
+        if ($membersOnly && ! $member && Membership::enabled($request)) {
+            return response()->json(['message' => 'Şu an dart oynayamazsın.'], 403);
         }
 
         try {

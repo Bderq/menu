@@ -37,8 +37,9 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
     // Floyd's dart scoreboard: rooms, throws and a 2s poll. Every route 404s while stores.show_darts is off.
     // Poll and throws skip TrackVisitor (a poll must not open a visit every 2s): the device is read from the cookie.
     Route::prefix('api/{store_slug}/dart/matches')->controller(\App\Http\Controllers\DartMatchController::class)->group(function () {
-        Route::post('/', 'create')->middleware('throttle:dart-create')->name('api.dart.create');
-        Route::post('/join', 'join')->middleware('throttle:dart-join')->name('api.dart.join');
+        // Playing needs a member (like Ses Ver): EnsureMember answers 401/403 and the page opens the login flow.
+        Route::post('/', 'create')->middleware([\App\Http\Middleware\EnsureDartsEnabled::class, \App\Http\Middleware\EnsureMember::class, 'throttle:dart-create'])->name('api.dart.create');
+        Route::post('/join', 'join')->middleware([\App\Http\Middleware\EnsureDartsEnabled::class, \App\Http\Middleware\EnsureMember::class, 'throttle:dart-join'])->name('api.dart.join');
         Route::get('/{code}', 'show')->where('code', '[0-9]{4}')
             ->withoutMiddleware(\App\Http\Middleware\TrackVisitor::class)
             ->middleware('throttle:dart-poll')

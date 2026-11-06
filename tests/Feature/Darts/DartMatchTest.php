@@ -25,13 +25,16 @@ class DartMatchTest extends TestCase
 
     public function test_every_route_is_a_404_while_the_flag_is_off(): void
     {
-        $guest = $this->guest();
-        $code = $this->createRoom($guest, ['name' => 'Ali'])->assertOk()->json('match.code');
+        $guest = $this->member('g', 'Kaan37');
+        $code = $this->createRoom($guest)->assertOk()->json('match.code');
 
         Store::where('slug', 'floyd')->update(['show_darts' => false]);
 
-        $this->createRoom($guest, ['name' => 'Ali'])->assertNotFound();
-        $this->joinRoom($guest, $code, ['name' => 'Ali'])->assertNotFound();
+        // Even a phone that is not logged in gets a plain 404, never a "log in" answer.
+        $this->createRoom($this->guest())->assertNotFound();
+        $this->joinRoom($this->guest(), $code)->assertNotFound();
+        $this->createRoom($guest)->assertNotFound();
+        $this->joinRoom($guest, $code)->assertNotFound();
         $this->show($guest, $code)->assertNotFound();
         $this->act($guest, $code, 'start')->assertNotFound();
         $this->act($guest, $code, 'throw', ['segment' => 1, 'multiplier' => 1, 'throw_count' => 0])->assertNotFound();
@@ -73,7 +76,7 @@ class DartMatchTest extends TestCase
     public function test_full_match_from_room_to_checkout(): void
     {
         $a = $this->member('a', 'Kaan37');
-        $b = $this->guest();
+        $b = $this->member('b', 'Ali');
 
         $created = $this->createRoom($a)->assertOk();
         $code = $created->json('match.code');
@@ -83,10 +86,10 @@ class DartMatchTest extends TestCase
             ->assertJsonPath('players.0.name', 'Kaan37')
             ->assertJsonPath('players.0.member', true);
 
-        $joined = $this->joinRoom($b, $code, ['name' => 'Ali'])->assertOk()
+        $joined = $this->joinRoom($b, $code)->assertOk()
             ->assertJsonPath('match.is_host', false)
             ->assertJsonPath('players.1.name', 'Ali')
-            ->assertJsonPath('players.1.member', false);
+            ->assertJsonPath('players.1.member', true);
         $this->assertCount(2, $joined->json('players'));
 
         $this->asDevice($a)->patchJson($this->url("/{$code}/settings"), ['mode' => 301, 'double_out' => true])
@@ -242,13 +245,13 @@ class DartMatchTest extends TestCase
         $host = $this->member('host', 'Kaan37');
         $code = $this->createRoom($host)->json('match.code');
 
-        $this->joinRoom($this->guest(), '0000', ['name' => 'Ali'])->assertStatus(404)->assertJsonPath('message', 'Bu kodda açık oda yok.');
-        $this->joinRoom($this->guest(), 'abc', ['name' => 'Ali'])->assertStatus(422);
+        $this->joinRoom($this->member('x', 'Mehmet'), '0000')->assertStatus(404)->assertJsonPath('message', 'Bu kodda açık oda yok.');
+        $this->joinRoom($this->member('y', 'Hakan'), 'abc')->assertStatus(422);
 
         // Same phone again returns to its seat instead of taking a second one.
-        $ali = $this->guest();
-        $first = $this->joinRoom($ali, $code, ['name' => 'Ali'])->assertOk();
-        $again = $this->joinRoom($ali, $code, ['name' => 'Baska'])->assertOk();
+        $ali = $this->member('ali', 'Ali');
+        $first = $this->joinRoom($ali, $code)->assertOk();
+        $again = $this->joinRoom($ali, $code)->assertOk();
         $this->assertSame($first->json('match.me'), $again->json('match.me'));
         $this->assertSame(2, DartPlayer::count());
 
@@ -260,20 +263,48 @@ class DartMatchTest extends TestCase
         $this->joinRoom($memberAnotherPhone, $code)->assertStatus(409);
 
         // Room fills up at four.
-        $this->joinRoom($this->guest(), $code, ['name' => 'Veli'])->assertOk();
-        $this->joinRoom($this->guest(), $code, ['name' => 'Mert'])->assertStatus(409)->assertJsonPath('message', 'Oda dolu (en fazla 4 oyuncu).');
+        $this->joinRoom($this->member('v', 'Veli'), $code)->assertOk();
+        $this->joinRoom($this->member('t', 'Mert'), $code)->assertStatus(409)->assertJsonPath('message', 'Oda dolu (en fazla 4 oyuncu).');
 
-        // Started: no more joiners (but members' phones reconnect).
+        // Started: no more joiners (but seated phones reconnect).
         $this->act($host, $code, 'start')->assertOk();
-        $this->joinRoom($this->guest(), $code, ['name' => 'Gec'])->assertStatus(409)->assertJsonPath('message', 'Maç başlamış.');
+        $this->joinRoom($this->member('g', 'Gec'), $code)->assertStatus(409)->assertJsonPath('message', 'Maç başlamış.');
         $this->joinRoom($ali, $code)->assertOk()->assertJsonPath('match.status', 'playing');
+    }
+
+    public function test_dart_needs_a_logged_in_member_with_a_nickname(): void
+    {
+        $host = $this->member('host', 'Kaan37');
+        $code = $this->createRoom($host)->json('match.code');
+
+        // A phone that never logged in: the login flow is asked for, nothing is created or joined.
+        $this->createRoom($this->guest(), ['name' => 'Ali'])->assertStatus(401)->assertJsonPath('requires_member', true);
+        $this->joinRoom($this->guest(), $code, ['name' => 'Ali'])->assertStatus(401)->assertJsonPath('requires_member', true);
+
+        // Logged in but no nickname yet: the nickname step is asked for.
+        $nameless = $this->device('floyd');
+        $this->login($nameless, ['sub' => 'nn', 'email' => 'nn@example.com', 'name' => 'Ad Soyad']);
+        $this->joinRoom($nameless, $code)->assertStatus(403)->assertJsonPath('requires_nickname', true);
+
+        // A banned member is not let in either, and is not told why.
+        $banned = $this->member('ban', 'Yasakli');
+        Member::where('nickname', 'Yasakli')->update(['banned_at' => now()]);
+        $this->joinRoom($banned, $code)->assertStatus(403)->assertJsonPath('message', 'Şu an dart oynayamazsın.');
+        $this->createRoom($banned)->assertStatus(403);
+
+        $this->assertSame(1, DartPlayer::count());
+        $this->assertSame(1, DartMatch::count());
     }
 
     public function test_guest_names_are_tidied_and_cannot_pose_as_members_or_repeat(): void
     {
-        $host = $this->member('host', 'Kaan37');
+        // Only reachable with membership off (no login exists then); the names still must not pass for members.
+        $this->member('known', 'Kaan37');
         $this->member('other', 'Deniz');
-        $code = $this->createRoom($host)->json('match.code');
+        config(['members.enforce' => false]);
+
+        $host = $this->guest();
+        $code = $this->createRoom($host, ['name' => 'Host'])->json('match.code');
 
         // HTML and control characters go; the rest is kept.
         $this->joinRoom($this->guest(), $code, ['name' => "  <b>Ali</b>\x07  Veli "])->assertOk()->assertJsonPath('players.1.name', 'Ali Veli');
@@ -295,18 +326,20 @@ class DartMatchTest extends TestCase
 
     public function test_turkish_dotted_capitals_collide_with_member_nicknames(): void
     {
-        $host = $this->member('host', 'istanbul');
+        $this->member('host', 'istanbul');
         Member::first()->update(['nickname_key' => app(\App\Services\Members\NicknameService::class)->key('İstanbul')]);
-        $code = $this->createRoom($host)->json('match.code');
+        config(['members.enforce' => false]);
+
+        $code = $this->createRoom($this->guest(), ['name' => 'Host'])->json('match.code');
 
         $this->joinRoom($this->guest(), $code, ['name' => 'İSTANBUL'])->assertStatus(422);
     }
 
-    public function test_a_guest_needs_a_name_to_create_a_room_and_a_member_does_not(): void
+    public function test_a_member_needs_no_name_and_a_sent_name_is_ignored(): void
     {
-        $this->createRoom($this->guest())->assertStatus(422);
-        $this->createRoom($this->guest(), ['name' => 'Ali'])->assertOk()->assertJsonPath('players.0.member', false);
-        $this->createRoom($this->member('m', 'Kaan37'), ['name' => 'Baska'])->assertOk()->assertJsonPath('players.0.name', 'Kaan37');
+        $this->createRoom($this->member('m', 'Kaan37'), ['name' => 'Baska'])->assertOk()
+            ->assertJsonPath('players.0.name', 'Kaan37')
+            ->assertJsonPath('players.0.member', true);
     }
 
     public function test_membership_off_means_everyone_is_a_guest(): void
@@ -314,7 +347,9 @@ class DartMatchTest extends TestCase
         $member = $this->member('m', 'Kaan37');
         config(['members.enforce' => false]);
 
+        // Rollback state: no login exists, so a name is asked for and nothing is ever recorded.
         $this->createRoom($member)->assertStatus(422);
+        $this->createRoom($this->guest())->assertStatus(422);
         $this->createRoom($member, ['name' => 'Misafir'])->assertOk()->assertJsonPath('players.0.member', false);
     }
 
@@ -350,19 +385,19 @@ class DartMatchTest extends TestCase
     public function test_host_leaving_the_lobby_cancels_it_and_a_guest_leaving_frees_the_seat(): void
     {
         $host = $this->member('host', 'Kaan37');
-        $ali = $this->guest();
+        $ali = $this->member('ali', 'Ali');
         $code = $this->createRoom($host)->json('match.code');
-        $this->joinRoom($ali, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($ali, $code)->assertOk();
 
         $this->act($ali, $code, 'leave')->assertOk()->assertJsonPath('left', true);
         $this->assertSame(1, DartPlayer::count());
         $this->show($ali, $code)->assertNotFound();
         $this->show($host, $code)->assertJsonCount(1, 'players');
-        $this->joinRoom($ali, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($ali, $code)->assertOk();
 
         $this->act($host, $code, 'leave')->assertOk()->assertJsonPath('match.status', 'cancelled');
         $this->show($ali, $code)->assertOk()->assertJsonPath('match.status', 'cancelled');
-        $this->joinRoom($this->guest(), $code, ['name' => 'Gec'])->assertStatus(404);
+        $this->joinRoom($this->member('g', 'Gec'), $code)->assertStatus(404);
         // The code is free for a new room again.
         $this->createRoom($host)->assertOk();
     }
@@ -379,10 +414,10 @@ class DartMatchTest extends TestCase
     {
         $host = $this->member('host', 'Kaan37');
         $b = $this->member('b', 'Deniz');
-        $c = $this->guest();
+        $c = $this->member('c', 'Ali');
         $code = $this->createRoom($host)->json('match.code');
         $this->joinRoom($b, $code)->assertOk();
-        $this->joinRoom($c, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($c, $code)->assertOk();
         $this->asDevice($host)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
         $this->act($host, $code, 'start')->assertOk();
 
@@ -476,14 +511,14 @@ class DartMatchTest extends TestCase
 
     public function test_rate_limits_are_per_visitor_and_answer_in_turkish(): void
     {
-        $guest = $this->guest();
+        $member = $this->member('r', 'Hakan');
         for ($i = 0; $i < 20; $i++) {
-            $this->joinRoom($guest, '0000', ['name' => 'Ali'])->assertStatus(404);
+            $this->joinRoom($member, '0000')->assertStatus(404);
         }
-        $this->joinRoom($guest, '0000', ['name' => 'Ali'])->assertStatus(429)->assertJsonStructure(['message']);
+        $this->joinRoom($member, '0000')->assertStatus(429)->assertJsonStructure(['message']);
 
         // Another phone on the same wifi IP is not affected.
-        $this->joinRoom($this->guest(), '0000', ['name' => 'Ali'])->assertStatus(404);
+        $this->joinRoom($this->member('r2', 'Mehmet'), '0000')->assertStatus(404);
 
         $host = $this->member('h', 'Kaan37');
         for ($i = 0; $i < 5; $i++) {
@@ -494,7 +529,10 @@ class DartMatchTest extends TestCase
 
     public function test_a_request_without_a_device_cookie_is_refused(): void
     {
-        $this->postJson($this->url(), ['name' => 'Ali'])->assertStatus(400);
+        // Creating needs a logged-in member: no cookie, no member.
+        $this->postJson($this->url(), ['name' => 'Ali'])->assertStatus(401);
+        // The poll skips TrackVisitor and reads the cookie only.
+        $this->getJson($this->url('/1234'))->assertStatus(400);
     }
 
     public function test_admin_can_switch_the_flag_on_from_the_store_form(): void

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import StreetLayout from '@/Layouts/StreetLayout';
-import { MemberProvider } from '@/Components/Member/MemberContext';
+import { MemberProvider, useMember } from '@/Components/Member/MemberContext';
 import { useDartMatch } from '@/Components/Darts/useDartMatch';
 import DartHome from '@/Components/Darts/DartHome';
 import DartLobby from '@/Components/Darts/DartLobby';
@@ -9,7 +9,8 @@ import DartLive from '@/Components/Darts/DartLive';
 import DartResult from '@/Components/Darts/DartResult';
 
 function DartPage({ store, membership, resumeCode, prefillCode }) {
-    const dart = useDartMatch(store.slug, resumeCode);
+    const { handleMemberError } = useMember();
+    const dart = useDartMatch(store.slug, resumeCode, handleMemberError);
     const status = dart.data?.match?.status;
 
     let screen;
@@ -41,7 +42,7 @@ function DartPage({ store, membership, resumeCode, prefillCode }) {
     );
 }
 
-// Menü sayfasındaki desen: üyelik bağlamı sayfayı sarar, "Üyeyim" akışı mevcut giriş + rumuz adımını kullanır.
+// Menü sayfasındaki desen: üyelik bağlamı sayfayı sarar; oda kurma/katılma mevcut giriş + rumuz adımını kullanır.
 export default function Index({ membership = {}, member = null, ...props }) {
     return (
         <MemberProvider enabled={!!membership.enabled} googleClientId={membership.googleClientId} initialMember={member}>

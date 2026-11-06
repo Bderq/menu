@@ -69,23 +69,24 @@ class DartRecordTest extends TestCase
         $this->show($other, $code)->assertJsonPath('match.counted', true);
     }
 
-    public function test_a_guest_in_the_match_means_it_is_not_counted(): void
+    public function test_a_seat_whose_account_is_deleted_mid_match_means_it_is_not_counted(): void
     {
-        $host = $this->member('host', 'Kaan37');
-        $guest = $this->guest();
-        $code = $this->createRoom($host)->json('match.code');
-        $this->joinRoom($guest, $code, ['name' => 'Ali'])->assertOk();
-        $this->asDevice($host)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
-        $this->act($host, $code, 'start')->assertOk();
-        $this->playToCheckout($host, $guest, $code);
+        // Everyone in a dart room is a member; the one way a seat ends up memberless is an erased account.
+        [$host, $other, $code] = $this->startedRoom();
+        $this->asDevice($other)->deleteJson('/api/member')->assertOk();
+        $this->assertSame('Eski üye', DartPlayer::where('visitor_id', $other->id)->value('name'));
+
+        $this->playToCheckout($host, $other, $code);
 
         $this->assertFalse(DartMatch::first()->counts_for_stats);
         $this->assertSame('finished', DartMatch::first()->status);
-        $this->show($guest, $code)->assertJsonPath('match.counted', false);
+        $this->show($host, $code)->assertJsonPath('match.counted', false);
     }
 
     public function test_two_guests_are_not_counted(): void
     {
+        // Rollback state (membership off): everyone is a guest and nothing is recorded.
+        config(['members.enforce' => false]);
         $a = $this->guest();
         $b = $this->guest();
         $code = $this->createRoom($a, ['name' => 'Ali'])->json('match.code');
@@ -97,39 +98,14 @@ class DartRecordTest extends TestCase
         $this->assertFalse(DartMatch::first()->counts_for_stats);
     }
 
-    public function test_one_member_among_guests_is_not_counted(): void
-    {
-        $host = $this->member('host', 'Kaan37');
-        $guest = $this->guest();
-        $code = $this->createRoom($host)->json('match.code');
-        $this->joinRoom($guest, $code, ['name' => 'Ali'])->assertOk();
-        $other = $this->guest();
-        $this->joinRoom($other, $code, ['name' => 'Veli'])->assertOk();
-        $this->asDevice($host)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
-        $this->act($host, $code, 'start')->assertOk();
-        foreach ([[20, 3], [20, 3], [20, 3]] as [$s, $m]) {
-            $this->toss($host, $code, $s, $m)->assertOk();
-        }
-        foreach ([$guest, $other] as $phone) {
-            foreach ([0, 0, 0] as $s) {
-                $this->toss($phone, $code, $s)->assertOk();
-            }
-        }
-        $this->toss($host, $code, 20, 3)->assertOk();
-        $this->toss($host, $code, 19, 3)->assertOk();
-        $this->toss($host, $code, 2, 2)->assertOk()->assertJsonPath('match.status', 'finished');
-
-        $this->assertFalse(DartMatch::first()->counts_for_stats);
-    }
-
-    public function test_a_three_player_match_with_two_members_counts_but_is_not_a_two_player_record(): void
+    public function test_a_three_player_match_counts_but_is_not_a_two_player_record(): void
     {
         $host = $this->member('host', 'Kaan37');
         $b = $this->member('b', 'Deniz');
-        $c = $this->guest();
+        $c = $this->member('c', 'Ali');
         $code = $this->createRoom($host)->json('match.code');
         $this->joinRoom($b, $code)->assertOk();
-        $this->joinRoom($c, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($c, $code)->assertOk();
         $this->asDevice($host)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
         $this->act($host, $code, 'start')->assertOk();
 
@@ -154,10 +130,10 @@ class DartRecordTest extends TestCase
     {
         $host = $this->member('host', 'Kaan37');
         $b = $this->member('b', 'Deniz');
-        $c = $this->guest();
+        $c = $this->member('c', 'Ali');
         $code = $this->createRoom($host)->json('match.code');
         $this->joinRoom($b, $code)->assertOk();
-        $this->joinRoom($c, $code, ['name' => 'Ali'])->assertOk();
+        $this->joinRoom($c, $code)->assertOk();
         $this->asDevice($host)->patchJson($this->url("/{$code}/settings"), ['mode' => 301]);
         $this->act($host, $code, 'start')->assertOk();
 
@@ -174,7 +150,7 @@ class DartRecordTest extends TestCase
 
         $this->assertSame('withdrew', DartPlayer::where('visitor_id', $b->id)->value('result'));
         $this->assertSame('lost', DartPlayer::where('visitor_id', $c->id)->value('result'));
-        $this->assertTrue(DartMatch::first()->counts_for_stats, 'two members were in it, one of them withdrew');
+        $this->assertTrue(DartMatch::first()->counts_for_stats, 'members were in it, one of them withdrew');
     }
 
     public function test_unfinished_matches_write_nothing_to_anyones_record(): void

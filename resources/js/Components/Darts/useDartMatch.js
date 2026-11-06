@@ -6,7 +6,7 @@ const CLOSED_STATUSES = ['finished', 'abandoned', 'cancelled'];
 
 // Sunucu otoriterdir: bu kanca yalnızca "oku, gönder, çiz" yapar. Skor, bust ve sıra kuralları
 // istemcide YOK; her şey sunucudan gelen duruma göre çizilir (bkz. docs/PLAN-darts.md).
-export function useDartMatch(slug, initialCode = null) {
+export function useDartMatch(slug, initialCode = null, onMemberError = null) {
     const base = `/api/${slug}/dart/matches`;
     const [code, setCode] = useState(initialCode);
     const [data, setData] = useState(null);
@@ -50,6 +50,10 @@ export function useDartMatch(slug, initialCode = null) {
         } catch (e) {
             const status = e.response?.status;
             const payload = e.response?.data || {};
+            // Oturum düşmüş ya da rumuz yok: giriş akışı açılır, bitince işlem kendiliğinden yinelenir.
+            if (onMemberError?.(status, payload, () => call(method, path, body))) {
+                return null;
+            }
             if (status === 404 && path !== '' && path !== '/join') {
                 reset('Maç kapandı.');
             } else {
@@ -63,7 +67,7 @@ export function useDartMatch(slug, initialCode = null) {
             busyRef.current = false;
             setBusy(false);
         }
-    }, [base, apply, reset]);
+    }, [base, apply, reset, onMemberError]);
 
     // Yoklama: sekme görünürken 2 sn'de bir; maç kapanınca durur.
     const status = data?.match?.status;
