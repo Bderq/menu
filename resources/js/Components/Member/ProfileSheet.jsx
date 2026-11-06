@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Heart, Music, MessageSquare } from 'lucide-react';
+import { Heart, Music, MessageSquare, Target } from 'lucide-react';
 import Sheet from './Sheet';
 import { useMember } from './MemberContext';
 
@@ -13,6 +13,57 @@ function Stat({ icon: Icon, value, label }) {
             <div className="font-heading text-2xl leading-none">{value ?? '–'}</div>
             <div className="font-mono text-[9px] font-bold uppercase tracking-wide mt-1">{label}</div>
         </div>
+    );
+}
+
+// Dart kaydı: yalnızca biten ve en az 2 üyenin oynadığı maçlar (sunucu böyle hesaplar).
+function DartRecord({ darts }) {
+    const cells = [
+        { value: darts.matches, label: 'Maç' },
+        { value: darts.wins, label: 'Galibiyet' },
+        { value: darts.avg ?? '–', label: '3 ok ortalaması' },
+        { value: darts.best_checkout || '–', label: 'En yüksek çıkış' },
+    ];
+
+    return (
+        <>
+            <h4 className="bg-pitch-black text-pub-gold inline-flex items-center gap-1.5 px-2 py-1 -rotate-1 font-mono text-[11px] font-bold uppercase tracking-widest mb-3">
+                <Target size={13} strokeWidth={3} /> Dart
+            </h4>
+            <div className="grid grid-cols-2 gap-2 mb-2">
+                {cells.map((c) => (
+                    <div key={c.label} className="bg-white border-[3px] border-pitch-black p-2">
+                        <div className="font-heading text-2xl leading-none tabular-nums">{c.value}</div>
+                        <div className="font-mono text-[9px] font-bold uppercase tracking-wide mt-1">{c.label}</div>
+                    </div>
+                ))}
+            </div>
+            <p className="font-mono text-[11px] text-pitch-black/70 mb-4">
+                <b>180:</b> {darts.c180} · <b>double:</b> {darts.doubles} · <b>triple:</b> {darts.triples} · <b>bull:</b> {darts.bulls} · <b>ıska:</b> {darts.misses}
+            </p>
+            {darts.opponents.length > 0 && (
+                <div className="mb-6">
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-pitch-black/60 mb-1">Rakip bazında (kaça kaç)</div>
+                    <ul className="space-y-1.5">
+                        {darts.opponents.map((o) => {
+                            const total = o.won + o.lost;
+                            return (
+                                <li key={o.opponent} className="grid grid-cols-[1fr_auto_72px] items-center gap-2 border-b-2 border-pitch-black/10 pb-1">
+                                    <span className="truncate font-mono text-xs font-bold">{o.opponent}</span>
+                                    <span className="font-mono text-xs font-bold tabular-nums">{o.won} – {o.lost}</span>
+                                    <span className="flex h-3 border-2 border-pitch-black" role="img" aria-label={`${o.won} galibiyet, ${o.lost} mağlubiyet`}>
+                                        <i className="block bg-pitch-black" style={{ width: `${(o.won / total) * 100}%` }} />
+                                        <u className="block flex-1 bg-pub-gold" />
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <p className="font-mono text-[10px] text-pitch-black/60 mt-1">Siyah kısım senin galibiyetin. Rakip bazlı kayıt yalnızca iki üyenin oynadığı maçlardan çıkar.</p>
+                </div>
+            )}
+            {darts.opponents.length === 0 && <div className="mb-6" />}
+        </>
     );
 }
 
@@ -69,6 +120,8 @@ export default function ProfileSheet({ likedProducts = [], onOpenProduct }) {
                     {profile ? 'Henüz çalan isteğin yok. Ses Ver\'den bir şarkı iste!' : '…'}
                 </p>
             )}
+
+            {profile?.darts?.matches > 0 && <DartRecord darts={profile.darts} />}
 
             <h4 className="bg-pitch-black text-pub-gold inline-block px-2 py-1 rotate-1 font-mono text-[11px] font-bold uppercase tracking-widest mb-3">
                 Beğendiklerim
