@@ -12,7 +12,7 @@ return [
     'test_cookie_days' => 30,
 
     // Bump when the membership part of /gizlilik changes; logins record which version was acknowledged.
-    'privacy_notice_version' => '2026-10-17',
+    'privacy_notice_version' => '2026-11-06',
 
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),

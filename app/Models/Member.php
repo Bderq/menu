@@ -34,6 +34,15 @@ class Member extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // KVKK erasure: dart seats stay (the match record belongs to the other players too),
+        // but the nickname must not outlive the member and identify them.
+        static::deleting(function (Member $member) {
+            DartPlayer::where('member_id', $member->id)->update(['name' => 'Eski üye']);
+        });
+    }
+
     public function visitors(): HasMany
     {
         return $this->hasMany(Visitor::class);

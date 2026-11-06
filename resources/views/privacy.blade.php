@@ -26,7 +26,7 @@
 <body>
 <main>
     <h1>Gizlilik ve Çerez Aydınlatma Metni</h1>
-    <p class="muted">Son güncelleme: 21 Eylül 2026 · 6698 sayılı KVKK md. 10 kapsamında hazırlanmıştır.</p>
+    <p class="muted">Son güncelleme: 6 Kasım 2026 · 6698 sayılı KVKK md. 10 kapsamında hazırlanmıştır.</p>
 
     <h2>1. Veri sorumlusu</h2>
     <p>Menüyü sunan mekâna göre veri sorumlusu şudur:</p>
@@ -81,6 +81,11 @@
                 <td>İsteğinizin mekâna iletilmesi ve kötüye kullanımın önlenmesi.</td>
                 <td>İşletmenin talep kayıtları süresince.</td>
             </tr>
+            <tr id="dart">
+                <td><strong>Dart maçı verisi</strong> (dart skor modülünün açık olduğu mekânlarda)<br>Oda kodu, rumuz veya yazdığınız misafir adı, her okun bölgesi ve çarpanı, maç sonucu.</td>
+                <td>Dart skorunu tutmak; maç bitince, en az iki üyenin oynadığı maçların üyenin kendi profilinde (yalnızca kendisine görünen) istatistiğe işlenmesi. Odadaki diğer oyuncular rumuzunuzu veya misafir adınızı görür.</td>
+                <td>İstatistiğe işlenen maçlar üyelik sürdükçe saklanır; hesabınızı silerseniz maçtaki adınız "Eski üye" olur. Yarım kalan, iptal edilen ve istatistiğe işlenmeyen maçlar (misafirli veya tek üyeli maçlar dâhil) 30 gün sonra silinir.</td>
+            </tr>
             <tr>
                 <td><strong>Beğeni, anket oyu, şarkı oyu (👍/👎), Google yorum etkileşimi</strong></td>
                 <td>Sonuçların hesaplanması ve işletmenin memnuniyet takibi.</td>
@@ -94,6 +99,7 @@
         @if (\App\Services\Members\Membership::enabled(request()))
         <li><strong>Üyelik:</strong> üye olmayı seçtiğinizde kurulan hizmet ilişkisinin ifası (KVKK md. 5/2-c) ve kötüye kullanımın önlenmesindeki meşru menfaat (md. 5/2-f).</li>
         @endif
+        <li><strong>Dart maçı verisi:</strong> skor tutma hizmetinin sunulması ve kötüye kullanımın önlenmesindeki meşru menfaat (KVKK md. 5/2-c ve 5/2-f; üyelik satırıyla aynı gerekçe).</li>
         <li><strong>Zorunlu çerez ve mesaj/oy işlemleri:</strong> istediğiniz hizmetin sunulması ve veri sorumlusunun meşru menfaati (KVKK md. 5/2-f). Bunlar için onay gerekmez.</li>
         <li><strong>Ayrıntılı istatistik ve parmak izi:</strong> yalnızca açık rızanızla (KVKK md. 5/1). "Reddet" derseniz bu veriler işlenmez; menü aynen çalışır.</li>
     </ul>

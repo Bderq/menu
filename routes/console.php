@@ -12,3 +12,14 @@ Schedule::command('analytics:prune')
     ->dailyAt('04:30')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Dart rooms close lazily when read; these only tidy up (and need `schedule:run` on the server).
+Schedule::command('darts:close-stale')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+Schedule::command('darts:prune')
+    ->dailyAt('04:40')
+    ->withoutOverlapping()
+    ->onOneServer();

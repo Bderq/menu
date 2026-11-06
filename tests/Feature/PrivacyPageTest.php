@@ -37,4 +37,17 @@ class PrivacyPageTest extends TestCase
             ->assertSee('Üye girişinizin bu cihazda hatırlanması', false)
             ->assertDontSee('mesaj limitinin çalışması', false);
     }
+
+    public function test_dart_data_is_disclosed_with_its_retention(): void
+    {
+        $this->get('/gizlilik')
+            ->assertOk()
+            ->assertSee('Dart maçı verisi')
+            ->assertSee('her okun bölgesi ve çarpanı', false)
+            ->assertSee('"Eski üye" olur', false)
+            ->assertSee('30 gün sonra silinir')
+            ->assertSee('Son güncelleme: 6 Kasım 2026');
+
+        $this->assertSame('2026-11-06', config('members.privacy_notice_version'));
+    }
 }
