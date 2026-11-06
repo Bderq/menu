@@ -94,6 +94,9 @@ APP_ROUTES_CACHE=/nonexistent/r.php APP_EVENTS_CACHE=/nonexistent/e.php php arti
 ile koş (cache'i silme). (2026-09-15'te bu kuralın ihlali production'ı bozmuştu.)
 
 ## Sırada / Next
+0a. **Dart skor modülü (2026-11-06, plan hazır, kod yok):** `docs/PLAN-darts.md` sıfırdan bir oturumda uygulanacak
+   (taslak: `docs/PLAN-darts-prototype.html`). Karar kaydı: decisions.md 2026-11-06. Bayrak kapalı gelir; Floyd'da açmadan
+   önce iki gerçek telefonla elle test (planın §10'u).
 0. **Üyelik HERKESE AÇIK (2026-10-17 18:20, `MEMBERS_ENFORCE=true`).** Kod commitlenmedi. Plan/notlar:
    `docs/PLAN-membership.md`; kararlar: decisions.md 2026-09-28 … 2026-10-17. Sıradaki: gerçek kullanımı izlemek
    (Üyeler sayfası, log), kutucuklu giriş/engelleme/"istedi" etiketini telefonda denemek, commit ayrımı

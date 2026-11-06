@@ -1,0 +1,433 @@
+<title>Floyd Dart Skor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: tek sütun, telefon öncelikli; üstte 3 sekme (Kurulum / Maç / Profil), menünün sert-kontur diliyle */
+:root{
+  --gold:#ffb000; --ink:#000; --paper:#f8f8f8; --card:#fff; --mute:#5b5b5b; --ok:#16a34a; --bad:#dc2626;
+  --font-h:"Archivo Black",Impact,sans-serif; --font-m:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-m);font-size:14px;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px;min-width:0}
+h1,h2,h3{font-family:var(--font-h);text-transform:uppercase;margin:0;line-height:1;letter-spacing:-.01em;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top h1{font-size:26px}
+.tag{background:var(--ink);color:var(--gold);padding:4px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;border:2px solid var(--gold);transform:rotate(-1.5deg)}
+.tabs{display:flex;gap:4px;background:var(--ink);padding:4px}
+.tabs button{flex:1;padding:12px 4px;font-family:var(--font-h);text-transform:uppercase;font-size:15px;border:0;background:var(--card);color:rgba(0,0,0,.5)}
+.tabs button[aria-selected="true"]{background:var(--gold);color:var(--ink)}
+.box{background:var(--card);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.lab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:12px;border:3px solid var(--ink);background:var(--card);font-family:var(--font-h);font-size:20px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;border:3px solid var(--ink);padding:10px;min-width:0}
+.row .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 6px;border:2px solid var(--ink);white-space:nowrap}
+.badge.m{background:var(--gold)} .badge.g{background:var(--card);color:var(--mute);border-color:var(--mute)}
+.x{border:0;background:none;font-size:18px;font-weight:700;padding:4px 8px}
+.add{display:flex;gap:6px}
+.in{width:100%;border:3px solid var(--ink);padding:12px;font:inherit;font-weight:700;background:var(--card)}
+.add input{flex:1;min-width:0;border:3px solid var(--ink);padding:12px;font:inherit;font-weight:700;background:var(--card);text-transform:uppercase}
+.btn{border:4px solid var(--ink);background:var(--gold);box-shadow:5px 5px 0 var(--ink);padding:14px;font-family:var(--font-h);font-size:18px;text-transform:uppercase}
+.btn:active{transform:translate(3px,3px);box-shadow:none}
+.btn:disabled{cursor:not-allowed}
+.seg button:disabled{opacity:.6;cursor:default}
+.btn.alt{background:var(--card)} .btn.sm{padding:12px 14px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
+.note{font-size:12px;line-height:1.5;color:var(--mute)} .note b{color:var(--ink)}
+.code{font-family:var(--font-h);font-size:64px;letter-spacing:.12em;text-align:center;background:var(--ink);color:var(--gold);padding:12px 0 8px}
+.dev{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border:2px dashed var(--mute);padding:8px;font-size:11px;color:var(--mute)}
+.dev button{border:2px solid var(--ink);background:var(--card);padding:4px 8px;font-size:11px;font-weight:700}
+.dev button[aria-pressed="true"]{background:var(--gold)}
+.big{padding:20px 14px;font-size:22px;width:100%}
+.msg{font-size:12px;font-weight:700;min-height:16px}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+.hint{background:var(--ink);color:#fff;padding:10px 12px;font-size:12px;line-height:1.5;border-left:6px solid var(--gold)}
+.hint code{color:var(--gold)}
+/* maç */
+.pl{display:grid;gap:10px}
+.pc{border:4px solid var(--ink);background:var(--card);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:end;min-width:0}
+.pc.on{background:var(--gold);box-shadow:6px 6px 0 var(--ink)}
+.pc .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.pc .s{font-family:var(--font-h);font-size:56px;line-height:.9;grid-row:span 2;font-variant-numeric:tabular-nums}
+.pc .st{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums} .pc.on .st{color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{padding:16px 0;border:3px solid var(--ink);background:var(--card);font-family:var(--font-h);font-size:24px}
+.pad button:active{background:var(--gold)}
+.disp{display:flex;align-items:baseline;justify-content:space-between;border:4px solid var(--ink);padding:10px 14px;background:var(--ink);color:var(--gold)}
+.disp .v{font-family:var(--font-h);font-size:44px;font-variant-numeric:tabular-nums}
+.disp .w{font-size:11px;color:#fff;text-transform:uppercase;letter-spacing:.08em}
+.log{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--ink);padding:3px 7px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip.b{background:var(--bad);color:#fff;border-color:var(--bad);text-decoration:line-through}
+.ask{border:4px solid var(--ink);background:var(--gold);padding:14px;display:flex;flex-direction:column;gap:10px}
+.win{text-align:center;gap:10px}
+.win h2{font-size:34px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);text-align:left;padding:6px 6px 6px 0;border-bottom:3px solid var(--ink)}
+td{padding:9px 6px 9px 0;border-bottom:2px solid #ddd;font-weight:700}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{border:3px solid var(--ink);padding:10px}
+.stat b{display:block;font-family:var(--font-h);font-size:28px;font-variant-numeric:tabular-nums}
+.bar{display:flex;height:12px;border:2px solid var(--ink);min-width:60px}
+.bar i{display:block;background:var(--ink)} .bar u{display:block;background:var(--gold);flex:1}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slot{border:3px solid var(--ink);padding:8px 0;text-align:center;font-family:var(--font-h);font-size:22px;background:var(--card);min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.slot small{font-family:var(--font-m);font-size:11px;font-weight:700;color:var(--mute)}
+.slot.e{border-style:dashed;color:#bbb}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid5 button,.grid3 button{padding:14px 0;border:3px solid var(--ink);background:var(--card);font-family:var(--font-h);font-size:18px;min-width:0}
+.grid3 button{font-size:14px;padding:14px 2px}
+.grid5 button:active,.grid3 button:active{background:var(--gold)}
+.pick{display:grid;gap:8px;border:3px solid var(--ink);background:var(--gold);padding:10px}
+.pick .grid3 button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:16px;padding:14px 2px}
+.pick .grid3 button small{font-family:var(--font-m);font-size:12px;font-weight:700}
+.pick .grid3 button:disabled{opacity:.3;cursor:not-allowed}
+.pick .cancel{border:0;background:none;text-decoration:underline;font-weight:700;padding:4px}
+.grid5 button[aria-pressed="true"],.grid3 button[aria-pressed="true"]{background:var(--ink);color:var(--gold)}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.feed li{border-left:6px solid var(--gold);background:var(--card);padding:7px 10px;font-weight:700;font-size:12px}
+.feed li:first-child{background:var(--gold);border-left-color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.pc{transition:background .15s}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <h1>Floyd Dart</h1>
+    <span class="tag">Taslak · örnek veri</span>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-room" aria-selected="true" data-tab="room">Oda</button>
+    <button role="tab" id="t-match" aria-selected="false" data-tab="match">Maç</button>
+    <button role="tab" id="t-prof" aria-selected="false" data-tab="prof">Profil</button>
+  </div>
+
+  <div class="dev" id="dev" hidden></div>
+
+  <!-- ODA -->
+  <section id="room" class="wrap" style="gap:16px"></section>
+
+  <!-- MAÇ -->
+  <section id="match" class="wrap" style="gap:16px" hidden>
+    <div id="matchEmpty" class="box"><h2 style="font-size:22px">Maç yok</h2><div class="note">Oda sekmesinden bir oda kur ya da odaya katıl. Kurucu maçı başlatınca burada açılır.</div></div>
+    <div id="matchLive" class="wrap" style="gap:14px" hidden>
+      <div class="pl" id="pcards"></div>
+
+      <div class="box" id="turnbox">
+        <div class="lab" id="turnlab"></div>
+        <div class="slots" id="slots"></div>
+        <div class="msg" id="emsg" role="status"></div>
+      </div>
+
+      <div class="box" id="entry" hidden>
+        <div class="pick" id="pick" hidden></div>
+        <div class="grid5" id="nums"></div>
+        <div class="grid3" id="special" style="grid-template-columns:repeat(2,1fr)"></div>
+        <div class="lab">Önce okun girdiği sayıyı seç, sonra Tek / Double / Triple. Çarpımı biz yaparız.</div>
+      </div>
+      <div class="note" id="waittxt" hidden></div>
+      <button class="btn alt sm" id="undo" hidden></button>
+
+      <div class="box"><div class="lab">Anlar</div><ul class="feed" id="feed"></ul></div>
+      <div class="log" id="log" aria-label="Ok geçmişi"></div>
+    </div>
+
+    <div class="box win" id="winbox" hidden>
+      <div class="lab">Maç bitti</div>
+      <h2 id="wname"></h2>
+      <div class="scroll"><table><thead><tr><th>Oyuncu</th><th class="r">Ort.</th><th class="r">Dbl</th><th class="r">Trp</th><th class="r">Bull</th><th class="r">Iska</th><th class="r">Çıkış</th></tr></thead><tbody id="wtab"></tbody></table></div>
+      <div class="note" id="wcount"></div>
+      <div class="hint" id="wsave" style="text-align:left"></div>
+      <button class="btn" id="again">Odayı kapat</button>
+    </div>
+  </section>
+
+  <!-- PROFİL -->
+  <section id="prof" class="wrap" style="gap:16px" hidden>
+    <div class="box">
+      <div class="lab">Örnek profil</div>
+      <h2 style="font-size:28px">kaan_37</h2>
+      <div class="stats">
+        <div class="stat"><b>31</b><span class="lab">Maç</span></div>
+        <div class="stat"><b>19</b><span class="lab">Galibiyet</span></div>
+        <div class="stat"><b>43.6</b><span class="lab">3 ok ortalaması</span></div>
+        <div class="stat"><b>124</b><span class="lab">En yüksek çıkış</span></div>
+      </div>
+      <div class="note"><b>180 sayısı:</b> 4</div>
+    </div>
+    <div class="box">
+      <h2 style="font-size:20px">Rakip bazında</h2>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Rakip</th><th class="r">K–K</th><th>Oran</th></tr></thead>
+        <tbody>
+          <tr><td>deniz.b</td><td class="r">8 – 5</td><td><div class="bar"><i style="width:61%"></i><u></u></div></td></tr>
+          <tr><td>mert.t</td><td class="r">4 – 6</td><td><div class="bar"><i style="width:40%"></i><u></u></div></td></tr>
+          <tr><td>selin</td><td class="r">5 – 1</td><td><div class="bar"><i style="width:83%"></i><u></u></div></td></tr>
+          <tr><td>ege_k</td><td class="r">2 – 2</td><td><div class="bar"><i style="width:50%"></i><u></u></div></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="note">Siyah kısım senin galibiyetin. Rakip bazlı kayıt yalnızca iki üyenin oynadığı maçlardan çıkar.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var room = null, me = 0, m = null, entry = '', undoStack = [], joinKind = 'm';
+  var DEMO = [{name:'deniz.b',member:true},{name:'mert.t',member:true},{name:'Ali',member:false}];
+
+  function tab(t){
+    ['room','match','prof'].forEach(function(k){ $(k).hidden = k!==t; $('t-'+k).setAttribute('aria-selected', k===t); });
+  }
+  document.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){tab(b.dataset.tab)}});
+
+  function badge(p,dark){return '<span class="badge '+(p.member?'m':'g')+'" style="'+(dark?'background:#000;color:#ffb000;border-color:#000':'')+'">'+(p.member?'Üye':'Misafir')+'</span>'}
+  function newCode(){return String(Math.floor(1000+Math.random()*9000))}
+
+  // ---- oda sekmesi ----
+  function renderRoom(){
+    var el = $('room'), h = '';
+    if(!room){
+      h += '<div class="box"><h2 style="font-size:22px">Oda kur</h2><div class="note">Oyunu sen ayarlarsın, oda kodunu arkadaşlarına verirsin. Telefonu kimse paylaşmaz, herkes kendi turunu kendi telefonundan yazar.</div><button class="btn big" id="mk">Oda kur</button></div>';
+      h += '<div class="box"><h2 style="font-size:22px">Odaya katıl</h2>'
+        + '<div class="seg" id="jk"><button aria-pressed="'+(joinKind==='m')+'" data-v="m">Üyeyim</button><button aria-pressed="'+(joinKind==='g')+'" data-v="g">Misafirim</button></div>'
+        + '<input class="in" id="jname" placeholder="'+(joinKind==='m'?'Rumuzun (giriş yapınca otomatik gelir)':'Misafir adın')+'" maxlength="20" aria-label="Ad">'
+        + '<input class="in" id="jcode" placeholder="4 haneli oda kodu" inputmode="numeric" maxlength="4" aria-label="Oda kodu">'
+        + '<button class="btn" id="jb">Katıl</button><div class="msg" id="jmsg" role="status"></div>'
+        + '<div class="note">Demo: önce yukarıdan bir oda kur, çıkan kodu buraya yaz. Gerçekte kodu QR ile de okutabileceksin.</div></div>';
+    } else if(!room.started){
+      var host = me===0;
+      h += '<div class="box"><div class="lab">Oda kodu</div><div class="code" id="codeBig">'+room.code+'</div><div class="note">Arkadaşların Odaya katıl ekranına bu kodu yazsın.</div></div>';
+      h += '<div class="box"><h2 style="font-size:22px">Oyun</h2>'
+        + '<div class="seg" id="mode"><button '+(host?'':'disabled ')+'aria-pressed="'+(room.mode===301)+'" data-v="301">301</button><button '+(host?'':'disabled ')+'aria-pressed="'+(room.mode===501)+'" data-v="501">501</button></div>'
+        + '<div class="seg" id="dout"><button '+(host?'':'disabled ')+'aria-pressed="'+room.dout+'" data-v="1">Çift çıkış</button><button '+(host?'':'disabled ')+'aria-pressed="'+(!room.dout)+'" data-v="0">Düz çıkış</button></div>'
+        + '<div class="lab">'+(host?'Ayarları sen seçersin':'Ayarları oda kurucusu seçer')+' · tek leg</div></div>';
+      h += '<div class="box"><h2 style="font-size:22px">Odadakiler ('+room.players.length+'/4)</h2><div style="display:grid;gap:8px">'
+        + room.players.map(function(p,i){return '<div class="row"><span class="nm">'+esc(p.name)+(i===me?' (bu telefon)':'')+'</span>'+(i===0?'<span class="badge g">Kurucu</span>':'')+badge(p)+'</div>'}).join('')
+        + '</div>'
+        + (room.players.length<4?'<button class="btn alt sm" id="demoadd">Demo: bir oyuncu daha katılsın</button>':'')
+        + '</div>';
+      if(host){
+        h += '<button class="btn big" id="go"'+(room.players.length<2?' disabled style="opacity:.4"':'')+'>Maçı başlat</button>'
+          + (room.players.length<2?'<div class="msg err">En az 2 oyuncu gerekir.</div>':'');
+      } else {
+        h += '<div class="hint">Kurucu maçı başlatınca ekranın otomatik olarak Maç sekmesine geçer.</div>';
+      }
+      h += '<button class="btn alt sm" id="leave">Odadan çık</button>';
+    } else {
+      h += '<div class="box"><h2 style="font-size:22px">Maç sürüyor</h2><div class="note">Oda '+room.code+' · '+room.mode+' · '+(room.dout?'çift çıkış':'düz çıkış')+'</div><button class="btn" id="tomatch">Maça dön</button></div>';
+    }
+    el.innerHTML = h;
+  }
+
+  $('room').onclick = function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.id==='mk'){ room={code:newCode(),mode:501,dout:true,started:false,players:[{name:'kaan_37',member:true}]}; me=0; renderAll(); }
+    else if(b.id==='jb'){ join(); }
+    else if(b.closest('#jk')){ joinKind=b.dataset.v; renderRoom(); }
+    else if(b.closest('#mode')){ room.mode=+b.dataset.v; renderRoom(); }
+    else if(b.closest('#dout')){ room.dout=b.dataset.v==='1'; renderRoom(); }
+    else if(b.id==='demoadd'){
+      var used = room.players.map(function(p){return p.name});
+      var c = DEMO.filter(function(d){return used.indexOf(d.name)<0})[0];
+      if(c){ room.players.push({name:c.name,member:c.member}); renderAll(); }
+    }
+    else if(b.id==='go'){ if(room.players.length>=2) startMatch(); }
+    else if(b.id==='leave'){ if(me===0){room=null;me=0;} else { room.players.splice(me,1); me=0; } renderAll(); }
+    else if(b.id==='tomatch'){ tab('match'); }
+  };
+
+  function join(){
+    var name = $('jname').value.trim(), code = $('jcode').value.trim(), msg=$('jmsg');
+    function say(t){msg.textContent=t;msg.className='msg err'}
+    if(!name){say(joinKind==='m'?'Rumuzunu yaz.':'Bir ad yaz.');return}
+    if(!/^\d{4}$/.test(code)){say('Oda kodu 4 haneli olmalı.');return}
+    if(!room||room.code!==code){say('Bu kodda açık oda yok.');return}
+    if(room.started){say('Bu odada maç başlamış.');return}
+    if(room.players.length>=4){say('Oda dolu (en fazla 4 oyuncu).');return}
+    if(room.players.some(function(p){return p.name.toLowerCase()===name.toLowerCase()})){say('Bu ad odada zaten var.');return}
+    room.players.push({name:name,member:joinKind==='m'});
+    me = room.players.length-1; renderAll();
+  }
+
+  // ---- demo: farklı telefona geç ----
+  function renderDev(){
+    var d = $('dev');
+    if(!room){d.hidden=true;return}
+    d.hidden=false;
+    d.innerHTML = '<span>Demo · bu telefon:</span>'+room.players.map(function(p,i){return '<button data-me="'+i+'" aria-pressed="'+(i===me)+'">'+esc(p.name)+'</button>'}).join('');
+  }
+  $('dev').onclick = function(e){ var b=e.target.closest('[data-me]'); if(!b) return; me=+b.dataset.me; renderAll(); };
+
+  // ---- maç: her ok ayrı kaydedilir (bölge + çarpan) ----
+  var selN = null;
+  function lbl(d){
+    if(d.n===0) return 'Iska';
+    if(d.n===25) return d.m===2 ? 'BULL' : '25';
+    return (d.m===2?'D':d.m===3?'T':'')+d.n;
+  }
+  function val(d){return d.n*d.m}
+  function st(p){
+    var ds=p.darts, n=ds.length;
+    return {
+      n:n,
+      avg:n? (p.pts/n*3).toFixed(1):'–',
+      d:ds.filter(function(d){return d.m===2&&d.n>0&&d.n!==25}).length,
+      t:ds.filter(function(d){return d.m===3}).length,
+      b:ds.filter(function(d){return d.n===25}).length,
+      miss:ds.filter(function(d){return d.n===0}).length
+    };
+  }
+  function feed(t){m.feed.unshift(t); m.feed=m.feed.slice(0,6)}
+
+  function startMatch(){
+    room.started=true;
+    m = {players:room.players.map(function(p){return {name:p.name,member:p.member,rem:room.mode,pts:0,darts:[],hiOut:0}}),
+         cur:0, turn:{darts:[],start:room.mode,pts:0}, hist:[], feed:[], done:false, winner:-1, dout:room.dout};
+    selN=null; undoStack=[]; say('');
+    renderAll(); tab('match');
+  }
+
+  function snapshot(){return JSON.stringify({p:m.players,cur:m.cur,turn:m.turn,hist:m.hist,feed:m.feed,done:m.done,w:m.winner})}
+  function say(t,c){var e=$('emsg'); if(!e) return; e.textContent=t; e.className='msg '+(c||'')}
+
+  function endTurn(){
+    var t=m.turn, p=m.players[m.cur];
+    if(t.pts===180) feed(p.name+' 180 attı!');
+    else if(t.pts>=100) feed(p.name+' bir turda '+t.pts+' yaptı');
+    m.cur=(m.cur+1)%m.players.length;
+    m.turn={darts:[],start:m.players[m.cur].rem,pts:0};
+  }
+  function milestones(p,d){
+    if(d.n===25&&d.m===2) feed(p.name+' bullseye vurdu');
+    var s=st(p);
+    if(d.m===2&&d.n>0&&d.n!==25&&[5,10,15,20].indexOf(s.d)>=0) feed(p.name+' '+s.d+'. double okunu attı');
+    if(d.m===3&&[3,6,9,12].indexOf(s.t)>=0) feed(p.name+' '+s.t+'. triple okunu attı');
+  }
+
+  function throwDart(n,mm){
+    if(!m||m.done||m.cur!==me) return;
+    undoStack.push(snapshot()); say('');
+    var p=m.players[m.cur], t=m.turn, d={n:n,m:mm}, v=val(d), left=p.rem-v, bust=false, out=false;
+    p.darts.push(d); t.darts.push(d);
+    var h={p:m.cur,n:n,m:mm,bust:false}; m.hist.push(h);
+    milestones(p,d);
+    if(left<0||(m.dout&&left===1)) bust=true;
+    else if(left===0){ if(m.dout&&mm!==2) bust=true; else out=true; }
+    if(bust){
+      h.bust=true; p.pts-=t.pts; p.rem=t.start; t.pts=0;
+      feed(p.name+' bust yaptı, skor '+t.start+' kaldı');
+      say('Bust: bu turun puanı geçersiz.','err');
+      endTurn();
+    } else {
+      p.rem=left; p.pts+=v; t.pts+=v;
+      if(out){
+        m.done=true; m.winner=m.cur; p.hiOut=Math.max(p.hiOut,t.start);
+        feed(p.name+' '+t.start+' ile çıkış yaptı');
+      } else if(t.darts.length===3){ endTurn(); }
+    }
+    selN=null; renderAll();
+  }
+
+  $('entry').onclick=function(e){
+    var b=e.target.closest('button'); if(!b||b.disabled) return;
+    if(b.dataset.cancel){selN=null;renderMatch();return}
+    if(b.dataset.mult){ if(selN!==null) throwDart(selN,+b.dataset.mult); return }
+    if(b.dataset.n!==undefined){
+      var n=+b.dataset.n;
+      if(n===0){throwDart(0,1);return}
+      selN=(selN===n)?null:n; renderMatch();
+    }
+  };
+  $('undo').onclick=function(){
+    var s=undoStack.pop(); if(!s) return;
+    var o=JSON.parse(s); m.players=o.p;m.cur=o.cur;m.turn=o.turn;m.hist=o.hist;m.feed=o.feed;m.done=o.done;m.winner=o.w;
+    selN=null; say(''); renderAll();
+  };
+
+  function renderMatch(){
+    var live=!!m;
+    $('matchEmpty').hidden=live; $('matchLive').hidden=!live;
+    if(!live){$('winbox').hidden=true;return}
+    $('pcards').innerHTML=m.players.map(function(p,i){
+      var on=i===m.cur&&!m.done, s=st(p);
+      return '<div class="pc'+(on?' on':'')+'"><div class="n">'+esc(p.name)+(i===me?' (sen)':'')+badge(p,on)+'</div><div class="s">'+p.rem+'</div>'
+        +'<div class="st">ort. '+s.avg+' · double '+s.d+' · triple '+s.t+' · bull '+s.b+' · ıska '+s.miss+'</div></div>';
+    }).join('');
+
+    var cp=m.players[m.cur], t=m.turn, mine=!m.done&&m.cur===me;
+    $('turnbox').hidden=m.done;
+    $('turnlab').textContent=(mine?'Sıra sende':'Sıra '+cp.name+' oyuncusunda')+' · tur '+t.pts+' · kalan '+cp.rem;
+    var sl='';
+    for(var i=0;i<3;i++){
+      var d=t.darts[i];
+      sl+= d ? '<div class="slot">'+lbl(d)+'<small>'+val(d)+'</small></div>' : '<div class="slot e">'+(i+1)+'. ok</div>';
+    }
+    $('slots').innerHTML=sl;
+
+    $('entry').hidden=!mine;
+    $('waittxt').hidden=mine||m.done;
+    $('waittxt').textContent=cp.name+' okları kendi telefonundan giriyor, buradan canlı izliyorsun.';
+    if(mine){
+      var nb='';
+      for(var n=1;n<=20;n++) nb+='<button data-n="'+n+'" aria-pressed="'+(selN===n)+'">'+n+'</button>';
+      $('nums').innerHTML=nb;
+      $('special').innerHTML='<button data-n="25" aria-pressed="'+(selN===25)+'">Bull</button><button data-n="0">Iska</button>';
+      var pk=$('pick');
+      pk.hidden=selN===null;
+      if(selN!==null){
+        var names=['Tek','Double','Triple'], h='<div class="lab" style="color:var(--ink)">'+(selN===25?'Bull':selN)+' · nasıl girdi?</div><div class="grid3">';
+        for(var k=1;k<=3;k++) h+='<button data-mult="'+k+'"'+(selN===25&&k===3?' disabled':'')+'>'+names[k-1]+'<small>'+(selN*k)+'</small></button>';
+        h+='</div><button class="cancel" data-cancel="1">Vazgeç</button>';
+        pk.innerHTML=h;
+      }
+    }
+
+    var last=m.hist[m.hist.length-1];
+    var canUndo=!!last&&(last.p===me||me===0);
+    $('undo').hidden=!canUndo;
+    if(canUndo) $('undo').textContent='Son oku geri al ('+m.players[last.p].name+' · '+lbl(last)+')';
+
+    $('feed').innerHTML=m.feed.length?m.feed.map(function(f){return '<li>'+esc(f)+'</li>'}).join(''):'<li>Henüz bir şey yok. İlk ok atılınca burada görünür.</li>';
+    $('log').innerHTML=m.hist.slice(-15).map(function(h){
+      return '<span class="chip'+(h.bust?' b':'')+'" title="'+esc(m.players[h.p].name)+'">'+esc(m.players[h.p].name.slice(0,3))+' '+lbl(h)+'</span>';
+    }).join('');
+    $('winbox').hidden=!m.done;
+    if(m.done) showWin();
+  }
+
+  function showWin(){
+    var w=m.players[m.winner], total=0;
+    $('wname').textContent=w.name+' kazandı';
+    $('wtab').innerHTML=m.players.map(function(p){
+      var s=st(p); total+=s.n;
+      return '<tr><td>'+esc(p.name)+'</td><td class="r">'+s.avg+'</td><td class="r">'+s.d+'</td><td class="r">'+s.t+'</td><td class="r">'+s.b+'</td><td class="r">'+s.miss+'</td><td class="r">'+(p.hiOut||'–')+'</td></tr>';
+    }).join('');
+    $('wcount').textContent='Bu maçta '+total+' ok tek tek kaydedildi. Ort. = 3 okun ortalama puanı.';
+    var mem=m.players.filter(function(p){return p.member}).length;
+    $('wsave').innerHTML=mem>=2
+      ? 'Maç <b>kayda geçti</b>. '+mem+' üyenin profiline ve rakip bazlı sayaçlara işlendi.'+(mem<m.players.length?' Misafirler istatistik dışı.':'')
+      : 'Odada 2\'den az üye var: maç <b>kayda geçmez</b>.';
+  }
+  $('again').onclick=function(){room=null;me=0;m=null;undoStack=[];renderAll();tab('room')};
+
+  function renderAll(){renderRoom();renderDev();renderMatch()}
+  renderAll();
+})();
+</script>

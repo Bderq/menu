@@ -858,3 +858,31 @@
 - **Test durumu:** Kullanıcı açmadan önce test modunda giriş + rumuz + 1 Ses Ver denedi ("Sosa"); kutucuklu
   giriş, engelleme, "istedi" etiketi ve Instagram içi tarayıcı canlıda gerçek telefonda denenmedi.
 - **Supersedes:** none
+
+### 2026-11-06 Decision: Dart skor modülü — oda kur/katıl, ok ok kayıt, sunucu otoriter (plan yazıldı, kod yok)
+- **Chose:** Floyd'a dart skor tutucu. Tek cihaz modu **yok**: yalnızca oda kur / odaya katıl (4 haneli kod),
+  herkes kendi telefonundan sırası gelince kendi okunu girer. Giriş: önce sayı, sonra Tek/Double/Triple (Bull:
+  25/50, Iska doğrudan). Her ok `dart_throws`'ta ayrı kayıt; skor/bust/çıkış kayıtların `DartEngine` ile
+  baştan oynatılmasından türer. Senkron: WebSocket yok, ~2 sn yoklama. Şube bayrağı `stores.show_darts`.
+  Misafir katılabilir (istatistiği tutulmaz). Yalnızca **bitmiş** maç (≥2 farklı üye) kayda geçer; kurucu
+  bitirirse/zaman aşımı/herkes ayrılırsa maç yarım sayılır ve hiçbir sayaca işlemez ("en düşük kalan kazanır"
+  kuralı bilinçli olarak yok). Rakip bazlı kaça kaç yalnızca 2 kişilik maçlardan. Tek leg.
+- **Why:** Kullanıcı kararları (oda modeli, ok ok kayıt, bırakılan maç kuralları). Yarım maçı saymamak liderlik/
+  profil şişirmesini önler. Profil görünümü mevcut "Profiller tamamen özel" kararına uyar (yalnızca sahibine).
+- **Affects:** `docs/PLAN-darts.md` (tam plan), `docs/PLAN-darts-prototype.html` (etkileşimli taslak);
+  ileride `MenuInteractionDrawer.jsx` (Floyd'da Anket → Dart sekmesi), `ProfileService`, `/gizlilik`,
+  `MemberController::destroy` (koltuk adı "Eski üye").
+- **Sonraya bırakılanlar:** liderlik tablosu, Cricket, herkese açık profil, admin maç listesi, çoklu leg, QR görseli, oyuncu atma.
+- **Supersedes:** none
+
+### 2026-11-06 Decision: Dart yalnızca üyelere açık (misafir akışı kaldırıldı)
+- **Chose:** Oda kurmak ve odaya katılmak için giriş + rumuz gerekir (Ses Ver gibi). Girişsiz biri düğmeye dokununca
+  mevcut Google girişi açılır, sonra işlem kendiliğinden sürer. Sunucuda `EnsureDartsEnabled` (bayrak kapalıysa 404)
+  + `EnsureMember` (401/403) oda kurma/katılma rotalarında; banlı üye 403. Misafir yolu yalnızca üyelik kapalıyken
+  (geri alma durumu) yedek; o durumda hiçbir şey kayda geçmez. Arayüzde "Üye" rozeti kalktı, yalnızca misafir işaretlenir.
+- **Why:** Kullanıcı önerisi, Claude onayladı: misafir ad taklidi/çakışma kontrollerini, "≥2 üye" belirsizliğini ve hile
+  yüzeyini kaldırır, dart'ı üyelik büyütmenin sebebi yapar; mevcut kapılarla tutarlı. Bedel: masadaki biri giriş yapmak
+  istemezse oynayamaz (P5 telefon testinde gözlenecek).
+- **Affects:** `docs/PLAN-darts.md` (revizyon notu), `DartMatchController`, `routes/web.php`, `EnsureDartsEnabled`,
+  `DartHome.jsx`, `ui.jsx` (Badge), `useDartMatch.js` (üye hatasında giriş akışı), `/gizlilik` dart satırı, testler.
+- **Supersedes:** "2026-11-06 Decision: Dart skor modülü" içindeki "Misafir katılabilir" maddesi.
