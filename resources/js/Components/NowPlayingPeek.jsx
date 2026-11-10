@@ -127,7 +127,7 @@ export default function NowPlayingPeek({ storeSlug, isDrawerOpen, onMusicStatusC
                     animate={{ x: 0, opacity: 1 }}
                     exit={{ x: 300, opacity: 0 }}
                     transition={{ type: "spring", stiffness: 100, damping: 20 }}
-                    className="fixed bottom-6 right-24 z-[90] pointer-events-none"
+                    className="fixed bottom-[calc(1.5rem+var(--consent-h,0px))] right-[calc(var(--frame-gutter)+6rem)] z-[90] pointer-events-none"
                 >
                     <SongVoteFlash message={vote.flash} className="-top-3 left-8" />
                     <div

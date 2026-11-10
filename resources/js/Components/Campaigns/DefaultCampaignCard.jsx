@@ -44,7 +44,7 @@ export default function DefaultCampaignCard({ campaign, onClose, openDetails }) 
     return (
         <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex flex-col bg-off-white h-[100dvh] overflow-hidden"
+            className="fixed inset-y-0 frame-x z-[200] flex flex-col bg-off-white h-[100dvh] overflow-hidden"
             style={{ touchAction: 'none', overscrollBehavior: 'contain' }} // Stop touch/scroll leakage
         >
             {/* Magazine Cover Hero */}

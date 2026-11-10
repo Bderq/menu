@@ -22,7 +22,7 @@ export default function PhotoPoster({ poster, accent, onSlide, onClose }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[201] bg-black/60 backdrop-blur-sm flex items-center justify-center p-5"
+            className="fixed inset-y-0 frame-x z-[201] bg-black/60 backdrop-blur-sm flex items-center justify-center p-5"
             style={{ '--store': accent }}
             role="dialog"
             aria-label={slide.title}
@@ -51,10 +51,10 @@ export default function PhotoPoster({ poster, accent, onSlide, onClose }) {
                         key={index}
                         src={photo}
                         alt={slide.title}
-                        className="block max-w-[calc(100vw-2.5rem)] max-h-[80dvh] object-contain"
+                        className="block max-w-[calc(min(100vw,var(--frame-w))-2.5rem)] max-h-[80dvh] object-contain"
                     />
                 ) : (
-                    <div className="w-[calc(100vw-2.5rem)] max-w-sm aspect-[4/5]" style={{ background: placeholderBackground(index) }} />
+                    <div className="w-[calc(min(100vw,var(--frame-w))-2.5rem)] max-w-sm aspect-[4/5]" style={{ background: placeholderBackground(index) }} />
                 )}
 
                 <button

@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
-import { hasAnalyticsConsent } from '@/Components/ConsentBanner';
+import { hasAnalyticsConsent, CONSENT_EVENT } from '@/Components/ConsentBanner';
 
 /**
  * Custom Hook for Anonymous Visitor & Interaction Tracking
@@ -94,22 +94,19 @@ export const useTracking = (activeCategory, activeProduct) => {
     useEffect(() => {
         // 1. Initial Fingerprint Sync — only with analytics consent; without it
         // the fingerprint is neither computed nor sent (the server ignores it too).
-        const consented = hasAnalyticsConsent();
-        const hash = consented ? generateFingerprint() : null;
-        const visitorId = document.cookie.match(/qr_menu_visitor_id=([^;]+)/)?.[1];
+        const syncFingerprint = () => {
+            const visitorId = document.cookie.match(/qr_menu_visitor_id=([^;]+)/)?.[1];
+            axios.post('/tracking/fingerprint', {
+                hash: generateFingerprint(),
+                tracking_uuid: visitorId // Helper for backend
+            }).catch(() => {});
+        };
 
         // Wait a bit for the middleware to set the cookie if it's the first visit
-        const fingerprintTimer = consented && setTimeout(() => {
-            axios.post('/tracking/fingerprint', {
-                hash: hash,
-                tracking_uuid: visitorId // Helper for backend
-            }).then(response => {
-                if (response.data.status === 'recovered' && response.data.uuid) {
-                    // If identity restored, we should ideally refresh or update local state
-                    // but for now, the cookie update from backend is enough
-                }
-            }).catch(() => {});
-        }, 1000);
+        const fingerprintTimer = hasAnalyticsConsent() && setTimeout(syncFingerprint, 1000);
+
+        // Çerez onayı sayfa yenilenmeden verilir (ConsentBanner); onay gelince eşitle.
+        window.addEventListener(CONSENT_EVENT, syncFingerprint);
 
         // 2. Setup Heartbeat
         heartbeatInterval.current = setInterval(() => {
@@ -128,6 +125,7 @@ export const useTracking = (activeCategory, activeProduct) => {
 
         return () => {
             if (fingerprintTimer) clearTimeout(fingerprintTimer);
+            window.removeEventListener(CONSENT_EVENT, syncFingerprint);
             if (heartbeatInterval.current) clearInterval(heartbeatInterval.current);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };

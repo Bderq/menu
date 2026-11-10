@@ -33,6 +33,21 @@
     }
 }
 
+/*
+ * Telefon çerçevesi: menü masaüstünde ortada max-w-md (28rem) bir sütun olarak durur.
+ * Sabit konumlu katmanlar left/right değerini bu boşluktan alır; mobilde boşluk 0'dır.
+ * Yüzde, kullanıldığı yerde (fixed öğenin kapsayıcısı = görünüm alanı) çözülür.
+ */
+:root {
+    --frame-w: 28rem;
+    --frame-gutter: max(0px, calc((100% - var(--frame-w)) / 2));
+}
+
+@utility frame-x {
+    left: var(--frame-gutter);
+    right: var(--frame-gutter);
+}
+
 /* Custom Utilities for CRASH Pub Style */
 @utility text-grunge {
     position: relative;

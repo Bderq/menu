@@ -7,7 +7,7 @@ export default function TobaccoNoticeBar() {
     const items = Array.from({ length: 6 });
 
     return (
-        <div className="fixed bottom-0 inset-x-0 z-40 h-7 bg-pitch-black border-t-2 border-pub-gold overflow-hidden pointer-events-none">
+        <div className="fixed bottom-0 frame-x z-40 h-7 bg-pitch-black border-t-2 border-pub-gold overflow-hidden pointer-events-none">
             <div className="tobacco-marquee flex w-max h-full items-center whitespace-nowrap">
                 {[0, 1].map((copy) => (
                     <div key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>

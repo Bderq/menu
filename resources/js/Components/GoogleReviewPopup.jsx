@@ -138,7 +138,7 @@ export default function GoogleReviewPopup({
                     initial={{ y: 100, opacity: 0, scale: 0.9 }}
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{ y: 100, opacity: 0, scale: 0.9 }}
-                    className="fixed bottom-24 left-6 right-6 z-[199] md:max-w-md md:left-auto md:right-10"
+                    className="fixed bottom-[calc(6rem+var(--consent-h,0px))] left-[calc(var(--frame-gutter)+1.5rem)] right-[calc(var(--frame-gutter)+1.5rem)] z-[199]"
                 >
                     <div className="bg-white border-4 border-pitch-black shadow-[8px_8px_0_0_#000] p-6 relative overflow-hidden">
                         {/* Background Decoration */}

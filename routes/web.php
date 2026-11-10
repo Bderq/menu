@@ -14,6 +14,11 @@ Route::middleware([\App\Http\Middleware\TrackVisitor::class])->group(function ()
     Route::get('/api/{store_slug}/now-playing', [MenuController::class, 'nowPlaying'])
         ->withoutMiddleware(\App\Http\Middleware\TrackVisitor::class)
         ->name('api.now_playing');
+    // Çerez onayı sayfa yenilenmeden: istemci qr_consent çerezini yazar ve buraya vurur;
+    // işi TrackVisitor yapar (ziyareti kimlikli ziyaretçi adına açar), gövde boş.
+    Route::post('/api/{store_slug}/consent', fn () => response()->noContent())
+        ->middleware('throttle:30,1')
+        ->name('api.consent');
     Route::post('/api/{store_slug}/message', [GuestMessageController::class, 'store'])
         ->middleware([\App\Http\Middleware\EnsureMember::class, 'throttle:guest-message']);
     Route::post('/api/{store_slug}/song-vote', [\App\Http\Controllers\SongVoteController::class, 'store'])

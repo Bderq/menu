@@ -203,7 +203,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={onOpen}
-                className="fixed bottom-6 right-6 z-50 w-16 h-16 bg-pub-gold border-4 border-pitch-black shadow-[8px_8px_0_0_rgba(0,0,0,1)] flex items-center justify-center rounded-none rotate-3 hover:rotate-0 transition-transform duration-300"
+                className="fixed bottom-[calc(1.5rem+var(--consent-h,0px))] right-[calc(var(--frame-gutter)+1.5rem)] z-50 w-16 h-16 bg-pub-gold border-4 border-pitch-black shadow-[8px_8px_0_0_rgba(0,0,0,1)] flex items-center justify-center rounded-none rotate-3 hover:rotate-0 transition-transform duration-300"
                 aria-label="Menu Options"
             >
                 <Zap className="w-8 h-8 text-pitch-black fill-current" />
@@ -229,7 +229,7 @@ export default function MenuInteractionDrawer({ storeSlug, onFilterChange, venue
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
                             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            className="fixed top-0 right-0 h-full w-[85%] flex"
+                            className="fixed top-0 right-[var(--frame-gutter)] h-full w-[calc(min(100%,var(--frame-w))*0.85)] flex"
                             style={{ zIndex: 150 }}
                         >
                             <div className="relative w-full h-full filter drop-shadow-[-10px_0_20px_rgba(0,0,0,0.5)]">

@@ -18,7 +18,7 @@ export default function DefaultCampaignCard({ campaign, onClose, openDetails }) 
     return (
         <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex flex-col bg-off-white"
+            className="fixed inset-y-0 frame-x z-[200] flex flex-col bg-off-white"
         >
             {/* Magazine Cover Hero */}
             <div className="relative w-full aspect-[4/3] bg-pitch-black overflow-hidden flex-shrink-0">

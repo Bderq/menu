@@ -301,6 +301,26 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
         }
     }, [activeSubCategory]);
 
+    // Masaüstü: fare tekerleği kategori şeritlerini yatay kaydırsın. Şerit sonuna
+    // gelindiğinde olayı bırakır, sayfa normal şekilde aşağı kayar. React'in onWheel'i
+    // pasif olduğu için preventDefault'a izin vermez; dinleyici elle eklenir.
+    useEffect(() => {
+        const navs = [navRefs.current.main, navRefs.current.sub].filter(Boolean);
+        const onWheel = (e) => {
+            const el = e.currentTarget;
+            if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const max = el.scrollWidth - el.clientWidth;
+            if (max <= 0) return;
+            const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
+            const atEnd = el.scrollLeft >= max - 1 && e.deltaY > 0;
+            if (atStart || atEnd) return;
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+        };
+        navs.forEach(el => el.addEventListener('wheel', onWheel, { passive: false }));
+        return () => navs.forEach(el => el.removeEventListener('wheel', onWheel));
+    }, [mainTab]);
+
     // Analytics: dwell time on the product detail modal. §10.3 — capped at 600s
     // ("forgotten open" rather than a real read), one event per product per
     // open episode (flushed when it closes OR when swiping to the next one).
@@ -363,6 +383,18 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
         window.addEventListener('pagehide', handlePageHide);
         return () => window.removeEventListener('pagehide', handlePageHide);
     }, [trackEventBeacon]);
+
+    // Masaüstü: ürün detayında ← → önceki/sonraki ürün, Esc kapatır.
+    useEffect(() => {
+        if (!selectedItem) return;
+        const onKey = (e) => {
+            if (e.key === 'ArrowRight') navigateProduct(1);
+            else if (e.key === 'ArrowLeft') navigateProduct(-1);
+            else if (e.key === 'Escape') closeDetails();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [selectedItem, navigationProducts]);
 
     const swipeVariants = {
         enter: (direction) => ({
@@ -741,7 +773,7 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
                         <motion.div
                             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
                             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                            className="fixed inset-0 bg-off-white z-[201] flex flex-col overflow-hidden h-[100dvh]"
+                            className="fixed inset-y-0 frame-x bg-off-white z-[201] flex flex-col overflow-hidden h-[100dvh]"
                             style={{ touchAction: 'none', overscrollBehavior: 'contain' }}
                         >
                             {/* Texture Overlay */}
@@ -922,6 +954,22 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
                                 <Icon name="X" size={24} />
                              </button>
 
+                            {/* Masaüstü: kaydırma hareketi yok, önceki/sonraki ürün için oklar */}
+                            {navigationProducts.length > 1 && (
+                                <div className="hidden md:flex absolute bottom-6 right-6 z-[210] gap-3">
+                                    {[[-1, 'ChevronLeft', 'Önceki ürün'], [1, 'ChevronRight', 'Sonraki ürün']].map(([dir, icon, label]) => (
+                                        <button
+                                            key={dir}
+                                            onClick={() => navigateProduct(dir)}
+                                            aria-label={label}
+                                            className="bg-white text-pitch-black p-2 border-2 border-pitch-black shadow-[4px_4px_0_0_#000] hover:bg-pub-gold active:translate-x-1 active:translate-y-1 active:shadow-none"
+                                        >
+                                            <Icon name={icon} size={24} />
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
                         </motion.div>
                     </>
                 )}
@@ -950,7 +998,7 @@ function MenuIndex({ menuData = {}, store = null, likedProductIds = [], visitorI
             />
 
             {store?.show_tobacco_notice && <TobaccoNoticeBar />}
-            <ConsentBanner />
+            <ConsentBanner storeSlug={store?.slug} />
 
             {profileOpen && (
                 <ProfileSheet

@@ -26,7 +26,7 @@ export default function WelcomePopup({ poster, onSlide, onClose }) {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.3 }}
-                        className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm"
+                        className="fixed inset-y-0 frame-x z-[200] bg-black/60 backdrop-blur-sm"
                         onClick={handleClose}
                     />
 
@@ -36,7 +36,7 @@ export default function WelcomePopup({ poster, onSlide, onClose }) {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.92, y: 20 }}
                         transition={{ duration: 0.3, ease: 'easeOut' }}
-                        className="fixed inset-0 z-[201] flex items-center justify-center p-4 md:p-6 pointer-events-none"
+                        className="fixed inset-y-0 frame-x z-[201] flex items-center justify-center p-4 md:p-6 pointer-events-none"
                     >
                         <div 
                             className={`relative w-full max-w-lg max-h-[85vh] overflow-y-auto pointer-events-auto shadow-[12px_12px_0_0_#000] border-4 border-pitch-black flex flex-col ${isLight ? 'bg-white' : 'bg-pitch-black'}`}
