@@ -25,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Admin MCP OAuth consent screen. Must live here, not in routes/ai.php: with `route:cache`
+        // that file never runs and /oauth/authorize 500s ("AuthorizationViewResponse is not instantiable").
+        if (config('mcp_admin.enabled')) {
+            \Laravel\Passport\Passport::authorizationView('mcp.authorize');
+        }
+
         // Must live here, not in routes/web.php: with a cached route file
         // those definitions never run and the throttle middleware 500s.
         // Keyed by the visitor cookie, not the IP: everyone on the venue's

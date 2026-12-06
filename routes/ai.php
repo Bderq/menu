@@ -6,7 +6,6 @@ use App\Http\Middleware\McpForceJson;
 use App\Mcp\Servers\AdminServer;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
-use Laravel\Passport\Passport;
 
 /*
 | Yönetici MCP sunucusu + OAuth. MCP_ADMIN_ENABLED=false (varsayılan) iken bu dosya HİÇBİR rota kaydetmez
@@ -30,8 +29,8 @@ if (config('mcp_admin.enabled')) {
         Route::getRoutes()->getByName("passport.authorizations.{$name}")?->middleware(EnsureMcpPanelUser::class);
     }
 
-    // Onay ekranı (Türkçe, resources/views/mcp/authorize.blade.php).
-    Passport::authorizationView('mcp.authorize');
+    // Onay ekranı (Türkçe, resources/views/mcp/authorize.blade.php) AppServiceProvider::boot()'ta kayıtlıdır:
+    // route:cache açıkken bu dosya çalışmaz, o yüzden buraya konmaz.
 
     // Passport, girişsiz kullanıcıyı route('login')'e yollar; projede o ad yok. Filament giriş ekranına yönlendir.
     // Passport istek adresini `redirect()->guest()` ile oturuma yazdığı için, giriş sonrası Filament
