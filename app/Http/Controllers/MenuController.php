@@ -44,7 +44,12 @@ class MenuController extends Controller
 
         return Inertia::render('Menu/Index', [
             'menuData' => $menuData,
-            'store' => $store,
+            // Only what the screen needs: the Store row also holds Spotify credentials (decrypted on serialise).
+            'store' => $store->only([
+                'id', 'name', 'slug', 'theme_color', 'logo_path',
+                'show_darts', 'darts_maintenance', 'show_tobacco_notice',
+                'google_review_url', 'google_review_question',
+            ]),
             'likedProductIds' => $likedProductIds,
             'visitorId' => $visitorId,
             'visitCount' => $visitCount,
