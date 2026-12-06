@@ -886,3 +886,19 @@
 - **Affects:** `docs/PLAN-darts.md` (revizyon notu), `DartMatchController`, `routes/web.php`, `EnsureDartsEnabled`,
   `DartHome.jsx`, `ui.jsx` (Badge), `useDartMatch.js` (üye hatasında giriş akışı), `/gizlilik` dart satırı, testler.
 - **Supersedes:** "2026-11-06 Decision: Dart skor modülü" içindeki "Misafir katılabilir" maddesi.
+
+### 2026-12-06 Decision: Yönetici MCP sunucusu (Claude ile menü yönetimi) — kod yazıldı, canlıda KAPALI
+- **Chose:** `laravel/mcp` + Sanctum (manuel, `install:api` yok). Uç nokta `POST /mcp/admin`, `routes/ai.php`'de ve
+  `MCP_ADMIN_ENABLED` (varsayılan false) arkasında: bayrak kapalıyken rota hiç kayıtlı olmaz (404). Yalnızca
+  `mcp:token <email>` ile üretilen `mcp:admin` yetkili token + `MCP_ADMIN_EMAILS` allowlist'i (canAccessPanel herkese true
+  olduğu için panel girişi kanıt sayılmaz). Araçlar: 6 okuma + `set_product_status`, `set_price`, `bulk_adjust_price`,
+  `revert_change`. Yazma = iki adım (önizleme → 10 dk, tek kullanımlık `confirmation_token`), veri arada değişirse reddedilir,
+  her apply/revert tek transaction + `mcp_audit_logs`. Hiçbir araç kayıt SİLMEZ; pasifleştirme `is_active=false`.
+  Durum = mağaza pivotu (`store_products.is_active`); global `products.is_active` menüde filtrelenmediği için DEĞİŞTİRİLMEZ.
+- **Why:** Yönetici Filament'e girmeden fiyat/pasif işlerini Claude'dan yapsın; canlı sunucuda geri alınabilirlik ve denetim şart.
+- **Affects:** `docs/PLAN-admin-mcp.md`, `app/Mcp/*`, `app/Services/Mcp/*`, `config/mcp_admin.php`, `routes/ai.php`,
+  `User` (HasApiTokens), iki yeni migration (`personal_access_tokens`, `mcp_audit_logs` — henüz ÇALIŞTIRILMADI).
+- **Sınırlama / sonraya:** Bearer token yalnızca Claude Code gibi özel header destekleyen istemcilerde çalışır; claude.ai/mobil
+  connector OAuth ister (Faz 2: Passport + `Mcp::oauthRoutes()`). Kampanya/poster/anket/ürün oluşturma-silme kapsam dışı.
+  Bulgu: kampanya galerisi (MenuService) pivot `is_active`'ini filtrelemiyor — pasif ürün kampanya sekmesinde görünebilir.
+- **Supersedes:** none
