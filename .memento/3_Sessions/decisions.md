@@ -902,3 +902,13 @@
   connector OAuth ister (Faz 2: Passport + `Mcp::oauthRoutes()`). Kampanya/poster/anket/ürün oluşturma-silme kapsam dışı.
   Bulgu: kampanya galerisi (MenuService) pivot `is_active`'ini filtrelemiyor — pasif ürün kampanya sekmesinde görünebilir.
 - **Supersedes:** none
+
+### 2026-12-06 Decision: Admin MCP kimlik doğrulaması OAuth (Passport) — Bearer token yedek olarak kaldı
+- **Chose:** claude.ai/mobil connector çalışsın diye `laravel/passport` ile OAuth (Mcp::oauthRoutes + /oauth/authorize|token|register).
+  Yönetici = Filament panel kullanıcısı (`User::canAccessPanel`); `MCP_ADMIN_EMAILS` artık opsiyonel kısıt (boşsa tüm panel kullanıcıları).
+  Girişsiz kullanıcı `/mcp/login` -> `/admin/login`, girişten sonra OAuth onay ekranına döner (Türkçe, Onayla/Reddet).
+  Sanctum `mcp:token` yolu Claude Code için YEDEK olarak korundu (`auth:sanctum,api`). Tüm OAuth/MCP rotaları `MCP_ADMIN_ENABLED` arkasında
+  (Passport rotaları `Passport::ignoreRoutes()` ile kapatılıp `routes/ai.php`'de yüklenir). Migration/`passport:keys` kullanıcı adımı.
+- **Why:** Kullanıcı kararı (ERP'deki MCP gibi). Bearer-header claude.ai/mobilde çalışmıyordu.
+- **Affects:** `routes/ai.php`, `config/auth.php` (`api` guard), `AppServiceProvider::register`, `EnsureMcpAdmin`, `EnsureMcpPanelUser`, `McpAccess`, `config/mcp_admin.php`, `resources/views/mcp/authorize.blade.php`, 5 `oauth_*` migration.
+- **Supersedes:** "2026-12-06 Decision: Yönetici MCP sunucusu" içindeki "yalnızca Sanctum bearer + zorunlu MCP_ADMIN_EMAILS allowlist" ve "OAuth Faz 2" maddeleri.

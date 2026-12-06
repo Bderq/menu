@@ -28,6 +28,23 @@ abstract class McpTestCase extends TestCase
         return parent::createApplication();
     }
 
+    /** @var array{private: string, public: string}|null */
+    private static ?array $oauthKeys = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Passport imzalama anahtarları: canlı storage'a dokunmadan yalnızca bellekte üretilir.
+        if (self::$oauthKeys === null) {
+            $res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+            openssl_pkey_export($res, $private);
+            self::$oauthKeys = ['private' => $private, 'public' => openssl_pkey_get_details($res)['key']];
+        }
+
+        config(['passport.private_key' => self::$oauthKeys['private'], 'passport.public_key' => self::$oauthKeys['public']]);
+    }
+
     protected function tearDown(): void
     {
         parent::tearDown();

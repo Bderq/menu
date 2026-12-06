@@ -243,6 +243,27 @@ hiçbir satır silinmez; flag kapalıyken endpoint yoktur; testler (yeni olanlar
   (`MenuService`/`MenuController`'da Cache yok) → temizlenecek anahtar yok. Global `products.is_active` menüde filtrelenmiyor →
   araçlar ona dokunmaz. Kampanya galerisi (`MenuService`) pivot `is_active`'ini filtrelemiyor (pasif ürün kampanya sekmesinde görünebilir).
   Cache sürücüsü: `database` (kalıcı). Taban test durumu: 4 bilinen kırık (ProductCreateTest, PrivacyPageTest, GuestMessageTableLinkTest, MenuMemberPropsTest).
-- Sapmalar: `bulk_adjust_price` için en az bir filtre (category_id/product_ids) zorunlu; `attach_if_missing` "all" ve `portion` ile
+- Sapmalar (ilk sürüm): `bulk_adjust_price` için en az bir filtre (category_id/product_ids) zorunlu; `attach_if_missing` "all" ve `portion` ile
   kullanılamaz; `mode=set` için `portion` zorunlu; config'e `token_expires_days` ve `rate_limit_per_minute` eklendi; `McpForceJson`
   middleware'i eklendi (auth hatası redirect yerine 401 JSON).
+
+## Güncelleme: OAuth (2026-12-06)
+Karar (kullanıcı): ERP'deki MCP gibi çalışsın; MCP istemcisi bağlanır, tarayıcıda siteye yönlendirilir, yönetici panel
+e-posta/şifresiyle girer ve bağlantıyı onaylar. claude.ai ve mobil connector da bu yolla çalışır. Yukarıdaki "Bearer-header
+sınırlaması" ve "Faz 2: Passport" notları BU güncellemeyle aşılmıştır.
+- **Paket:** `laravel/passport` v13 (Laravel 12 / PHP 8.2-8.3 uyumlu). Migration'lar yayınlandı (`oauth_*` tabloları), ÇALIŞTIRILMADI;
+  `passport:keys` çalıştırılmadı (kullanıcı adımı).
+- **Akış:** `Mcp::oauthRoutes('oauth')` (well-known metadata + `POST /oauth/register` dinamik istemci kaydı) + Passport'un `/oauth/authorize`
+  ve `/oauth/token` rotaları. Girişsiz kullanıcı `login` adlı rotaya (`/mcp/login`, yalnızca bayrak açıkken) düşer, o da Filament girişine
+  (`/admin/login`) yönlendirir; Passport istenen adresi `redirect()->guest()` ile oturuma yazdığı için Filament girişten sonra
+  (`redirect()->intended`) OAuth yetkilendirme adresine döner. Onay ekranı: `resources/views/mcp/authorize.blade.php` (Türkçe, Onayla/Reddet).
+- **Flag:** `Passport::ignoreRoutes()` `AppServiceProvider::register()`'da çağrılır (Passport kendi rotalarını kaydetmez);
+  `/oauth/*`, well-known, `login` ve MCP rotalarının hepsi `routes/ai.php` içinde `MCP_ADMIN_ENABLED` arkasındadır. Bayrak kapalıyken yeni rota yoktur (testle doğrulandı).
+- **Guard:** `config/auth.php`'ye `api` (driver `passport`) eklendi; `web` değişmedi. Passport'un `HasApiTokens`'ı Sanctum'unkiyle
+  çakıştığı için `User` Sanctum trait'inde kaldı; Passport guard'ı yalnızca `withAccessToken()` çağırır, ikisi birlikte çalışır (testle doğrulandı).
+- **Sanctum KORUNDU** (Claude Code gibi header gönderen istemciler için yedek, `mcp:token`). Rota: `auth:sanctum,api` (Sanctum önce; Passport guard'ı tanımadığı bearer'da Authorization başlığını boşaltır).
+- **Yetki:** `EnsureMcpAdmin`: gerçek token şart (OAuth: scope `mcp:use`; Sanctum: ability `mcp:admin`; oturum/transient token geçmez) + kullanıcı panel
+  kullanıcısı (`User::canAccessPanel`) + `MCP_ADMIN_EMAILS` DOLUYSA o liste. Liste BOŞSA tüm panel kullanıcıları izinli (artık zorunlu değil).
+  Onay ekranı uç noktalarında (`EnsureMcpPanelUser`) izinsiz kullanıcı 403 alır.
+- **Riskler:** (1) `passport:keys` çalıştırılmadan bayrak açılırsa token'sız/Sanctum-dışı isteklerde `api` guard anahtar yokluğundan 500 verir. (2) Dinamik kayıt herkese açık (MCP standardı); yalnızca giriş + onay sonrası token çıkar, ama `oauth_clients` tablosu şişebilir.
+  (3) `mcp.redirect_domains` varsayılanı `*`; sıkılaştırmak için `config/mcp.php` yayınlanıp claude.ai alan adlarıyla sınırlanabilir. (4) Gerçek tarayıcı akışı canlıda denenmedi (bayrak kapalı).

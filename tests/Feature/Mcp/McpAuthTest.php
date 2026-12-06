@@ -53,13 +53,25 @@ class McpAuthTest extends McpTestCase
             ->assertStatus(403);
     }
 
-    public function test_empty_allowlist_rejects_everyone(): void
+    public function test_empty_allowlist_allows_every_panel_user(): void
     {
         $user = User::factory()->create(['email' => 'a@example.test']);
-        $headers = $this->bearer($user);
         config(['mcp_admin.allowed_emails' => []]);
 
-        $this->rpc('tools/list', [], $headers)->assertStatus(403);
+        $this->rpc('tools/list', [], $this->bearer($user))->assertOk();
+    }
+
+    public function test_non_empty_allowlist_restricts_even_panel_users(): void
+    {
+        $inList = User::factory()->create(['email' => 'in@example.test']);
+        $outList = User::factory()->create(['email' => 'out@example.test']);
+        $inHeaders = $this->bearer($inList);
+        $outHeaders = $this->bearer($outList);
+        config(['mcp_admin.allowed_emails' => ['in@example.test']]);
+
+        $this->rpc('tools/list', [], $outHeaders)->assertStatus(403);
+        $this->app['auth']->forgetGuards();
+        $this->rpc('tools/list', [], $inHeaders)->assertOk();
     }
 
     public function test_initialize_and_tools_list_smoke(): void
@@ -94,11 +106,12 @@ class McpAuthTest extends McpTestCase
         $this->rpc('tools/list', [], $headers)->assertStatus(401);
     }
 
-    public function test_mcp_token_command_requires_allowlisted_email(): void
+    public function test_mcp_token_command_respects_allowlist(): void
     {
         $this->admin('admin@example.test');
         User::factory()->create(['email' => 'rogue@example.test']);
 
+        config(['mcp_admin.allowed_emails' => ['admin@example.test']]);
         $this->artisan('mcp:token', ['email' => 'rogue@example.test'])->assertFailed();
         $this->artisan('mcp:token', ['email' => 'admin@example.test'])->assertSuccessful();
         $this->assertSame(1, \DB::table('personal_access_tokens')->count());

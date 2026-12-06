@@ -22,4 +22,25 @@ class McpFlagOffTest extends McpTestCase
     {
         $this->assertFalse(config('mcp_admin.enabled'));
     }
+
+    public function test_no_mcp_or_oauth_route_is_registered_when_flag_is_off(): void
+    {
+        foreach ([
+            'passport.token', 'passport.authorizations.authorize', 'passport.authorizations.approve', 'passport.authorizations.deny',
+            'passport.device', 'passport.clients.index', 'passport.token.refresh', 'login',
+            'mcp.oauth.protected-resource', 'mcp.oauth.authorization-server', 'mcp.oauth.protected-resource.nested',
+        ] as $name) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has($name), $name);
+        }
+
+        foreach (\Illuminate\Support\Facades\Route::getRoutes()->getRoutes() as $route) {
+            $this->assertDoesNotMatchRegularExpression('#^(oauth|mcp|\\.well-known)#', $route->uri(), $route->uri());
+        }
+
+        $this->postJson('/oauth/register', ['client_name' => 'x', 'redirect_uris' => ['https://claude.ai/cb']])->assertNotFound();
+        $this->getJson('/.well-known/oauth-protected-resource')->assertNotFound();
+        $this->getJson('/oauth/authorize')->assertNotFound();
+        $this->postJson('/oauth/token')->assertNotFound();
+        $this->get('/mcp/login')->assertNotFound();
+    }
 }

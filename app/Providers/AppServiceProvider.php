@@ -14,7 +14,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Passport would register /oauth/* on every request. The admin MCP OAuth routes are loaded
+        // by routes/ai.php ONLY when MCP_ADMIN_ENABLED=true; with the flag off the site's routes stay unchanged.
+        // (Must be called before Passport's provider boots.)
+        \Laravel\Passport\Passport::ignoreRoutes();
     }
 
     /**

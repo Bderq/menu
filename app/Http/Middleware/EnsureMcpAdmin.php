@@ -2,15 +2,18 @@
 
 namespace App\Http\Middleware;
 
+use App\Mcp\Support\McpAccess;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * MCP admin endpoint guard. `User::canAccessPanel()` returns true for everyone, so panel access
- * is NOT proof of being an admin: we require a real Sanctum personal access token carrying the
- * `mcp:admin` ability AND an e-mail that is explicitly allow-listed in config('mcp_admin.allowed_emails').
+ * MCP admin endpoint guard. Two ways in, both need a real token (a session or transient/cookie token is never enough):
+ *  - OAuth (Passport) access token carrying the `mcp:use` scope — claude.ai / mobile connector / any MCP client;
+ *  - Sanctum personal access token with ability `mcp:admin` (php artisan mcp:token) — header-capable clients such as Claude Code.
+ * The user must also be a panel user (User::canAccessPanel) and, when MCP_ADMIN_EMAILS is set, be on that list.
  */
 class EnsureMcpAdmin
 {
@@ -22,16 +25,15 @@ class EnsureMcpAdmin
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // Session-authenticated users carry no (or a transient) token: never accepted here.
         $token = method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
 
-        if (! $token instanceof PersonalAccessToken || ! $token->can('mcp:admin')) {
-            return response()->json(['message' => 'Forbidden.'], 403);
-        }
+        $tokenOk = match (true) {
+            $token instanceof PassportAccessToken => ! $token->transient() && $token->can('mcp:use'),
+            $token instanceof PersonalAccessToken => $token->can('mcp:admin'),
+            default => false,
+        };
 
-        $allowed = (array) config('mcp_admin.allowed_emails', []);
-
-        if (! in_array(strtolower((string) $user->email), $allowed, true)) {
+        if (! $tokenOk || ! McpAccess::allows($user)) {
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 

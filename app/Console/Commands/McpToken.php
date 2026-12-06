@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mcp\Support\McpAccess;
 use App\Models\User;
 use Illuminate\Console\Command;
 
@@ -9,22 +10,22 @@ class McpToken extends Command
 {
     protected $signature = 'mcp:token {email : Allow-list\'teki yönetici e-postası}';
 
-    protected $description = 'Yönetici MCP sunucusu için Sanctum token üretir (düz token yalnızca bir kez gösterilir).';
+    protected $description = 'Yönetici MCP sunucusu için Sanctum kişisel token üretir (header destekleyen istemciler için yedek yol; claude.ai/mobil OAuth kullanır) (düz token yalnızca bir kez gösterilir).';
 
     public function handle(): int
     {
         $email = strtolower(trim((string) $this->argument('email')));
 
-        if (! in_array($email, (array) config('mcp_admin.allowed_emails', []), true)) {
-            $this->error('Bu e-posta MCP_ADMIN_EMAILS listesinde yok. Önce .env\'e ekleyip config\'i yenileyin.');
-
-            return self::FAILURE;
-        }
-
         $user = User::whereRaw('lower(email) = ?', [$email])->first();
 
         if (! $user) {
             $this->error('Bu e-postayla kayıtlı kullanıcı yok.');
+
+            return self::FAILURE;
+        }
+
+        if (! McpAccess::allows($user)) {
+            $this->error('Bu kullanıcı MCP yöneticisi değil (panel erişimi yok ya da MCP_ADMIN_EMAILS listesinde değil).');
 
             return self::FAILURE;
         }
