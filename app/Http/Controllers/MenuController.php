@@ -11,7 +11,7 @@ class MenuController extends Controller
     {
         $store = \App\Models\Store::where('slug', $store_slug)->firstOrFail();
 
-        $menuData = $menuService->getFormattedMenuData($store);
+        $menuData = \App\Services\MenuCache::remember($store, fn () => $menuService->getFormattedMenuData($store));
 
         $visitorId = $request->tracking_visitor_id;
         $member = \App\Services\Members\MemberService::current($request);

@@ -31,6 +31,16 @@ class AppServiceProvider extends ServiceProvider
             \Laravel\Passport\Passport::authorizationView('mcp.authorize');
         }
 
+        // Anything the public menu is built from invalidates the cached menu when saved or deleted.
+        foreach ([
+            \App\Models\Product::class, \App\Models\StoreProduct::class, \App\Models\StoreProductPortion::class,
+            \App\Models\Category::class, \App\Models\Store::class, \App\Models\Allergen::class, \App\Models\DietType::class,
+            \App\Models\Campaign::class, \App\Models\CampaignItem::class, \App\Models\CampaignSchedule::class,
+        ] as $model) {
+            $model::saved(fn () => \App\Services\MenuCache::flush());
+            $model::deleted(fn () => \App\Services\MenuCache::flush());
+        }
+
         // Must live here, not in routes/web.php: with a cached route file
         // those definitions never run and the throttle middleware 500s.
         // Keyed by the visitor cookie, not the IP: everyone on the venue's

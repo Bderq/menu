@@ -28,6 +28,11 @@ class MenuService
                         'portions' => function($q) use ($store) {
                             $q->where('store_id', $store->id)->where('is_active', true)->orderBy('sort_order');
                         },
+                        // Only this store's pivot row: the loop below reads ->stores per product, and
+                        // lazy-loading it was one extra query per product (~190 per menu page).
+                        'stores' => function($q) use ($store) {
+                            $q->where('store_id', $store->id);
+                        },
                         'dietTypes',
                         'allergens'
                     ])->orderBy('sort_order');
@@ -38,39 +43,10 @@ class MenuService
             
             if ($mainCat->type === \App\Enums\CategoryType::CAMPAIGN) {
                 // CAMPAIGN GALLERY LOGIC
-                $availableCampaigns = $this->campaignService->getAvailableCampaignsForStore($store->id);
-                
-                foreach ($availableCampaigns as $campaign) {
-                    $campaignItems = [];
-                    foreach ($campaign->items as $targetItem) {
-                        $p = $targetItem->product;
-                        if (!$p) continue;
-
-                        $sp = $p->stores()->where('store_id', $store->id)->first();
-                        if (!$sp) continue;
-
-                        $formatted = $this->formatProduct($p, $sp->pivot, $store->id);
-                        $this->applySpecificCampaignToProduct($formatted, $campaign, $targetItem);
-                        $campaignItems[] = $formatted;
-                    }
-
-                    $formattedGroups[] = [
-                        'id' => 'camp-' . $campaign->id,
-                        'name' => $campaign->display_title,
-                        'description' => $campaign->description,
-                        'image' => $campaign->image_path ? (str_starts_with($campaign->image_path, 'http') ? $campaign->image_path : '/storage/' . $campaign->image_path) : null,
-                        'type' => $campaign->type->value,
-                        'value' => $campaign->value,
-                        'is_live' => $this->campaignService->isCampaignActiveNow($campaign),
-                        'subcategories' => [
-                            [
-                                'id' => 'cp-items-' . $campaign->id,
-                                'name' => 'Dahil Olan Ürünler',
-                                'items' => $campaignItems
-                            ]
-                        ]
-                    ];
-                }
+                $formattedGroups = $this->buildCampaignGroups(
+                    $this->campaignService->getAvailableCampaignsForStore($store->id),
+                    $store
+                );
             } else {
                 foreach ($groups as $group) {
                     $subcategories = [];
@@ -156,45 +132,82 @@ class MenuService
 
         // Ensure campaign key is populated even if no campaign category exists
         if (!isset($menuData['campaign'])) {
-            $availableCampaigns = $this->campaignService->getAvailableCampaignsForStore($store->id);
-            $formattedCampaignGroups = [];
-            
-            foreach ($availableCampaigns as $campaign) {
-                $campaignItems = [];
-                foreach ($campaign->items as $targetItem) {
-                    $p = $targetItem->product;
-                    if (!$p) continue;
-
-                    $sp = $p->stores()->where('store_id', $store->id)->first();
-                    if (!$sp) continue;
-
-                    $formatted = $this->formatProduct($p, $sp->pivot, $store->id);
-                    $this->applySpecificCampaignToProduct($formatted, $campaign, $targetItem);
-                    $campaignItems[] = $formatted;
-                }
-
-                $formattedCampaignGroups[] = [
-                    'id' => 'camp-' . $campaign->id,
-                    'name' => $campaign->display_title,
-                    'description' => $campaign->description,
-                    'image' => $campaign->image_path ? (str_starts_with($campaign->image_path, 'http') ? $campaign->image_path : '/storage/' . $campaign->image_path) : null,
-                    'type' => $campaign->type->value,
-                    'value' => $campaign->value,
-                    'is_live' => $this->campaignService->isCampaignActiveNow($campaign),
-                    'subcategories' => [
-                        [
-                            'id' => 'cp-items-' . $campaign->id,
-                            'name' => 'Dahil Olan Ürünler',
-                            'items' => $campaignItems
-                        ]
-                    ]
-                ];
-            }
-            $menuData['campaign'] = $formattedCampaignGroups;
+            $menuData['campaign'] = $this->buildCampaignGroups(
+                $this->campaignService->getAvailableCampaignsForStore($store->id),
+                $store
+            );
         }
 
         // APPLY ACTIVE CAMPAIGNS (for labels/prices on regular products)
         return $this->campaignService->applyCampaigns($menuData, $store->id);
+    }
+
+    /**
+     * Campaign gallery groups. The store pivot row and active portions of every campaign product are
+     * fetched in two queries up front (they used to be two queries per product).
+     * Behaviour is unchanged on purpose: a product without a store pivot row is skipped, pivot
+     * is_active is not checked here.
+     */
+    private function buildCampaignGroups($availableCampaigns, \App\Models\Store $store): array
+    {
+        $productIds = $availableCampaigns
+            ->flatMap(fn ($campaign) => $campaign->items->map(fn ($item) => $item->product?->id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $pivots = $productIds->isEmpty() ? collect() : \App\Models\StoreProduct::where('store_id', $store->id)
+            ->whereIn('product_id', $productIds)
+            ->orderBy('id')
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn ($rows) => $rows->first());
+
+        $portions = $productIds->isEmpty() ? collect() : \App\Models\StoreProductPortion::where('store_id', $store->id)
+            ->where('is_active', true)
+            ->whereIn('product_id', $productIds)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('product_id');
+
+        $groups = [];
+
+        foreach ($availableCampaigns as $campaign) {
+            $campaignItems = [];
+            foreach ($campaign->items as $targetItem) {
+                $p = $targetItem->product;
+                if (!$p) continue;
+
+                $pivot = $pivots->get($p->id);
+                if (!$pivot) continue;
+
+                $p->setRelation('portions', $portions->get($p->id, collect()));
+
+                $formatted = $this->formatProduct($p, $pivot, $store->id);
+                $this->applySpecificCampaignToProduct($formatted, $campaign, $targetItem);
+                $campaignItems[] = $formatted;
+            }
+
+            $groups[] = [
+                'id' => 'camp-' . $campaign->id,
+                'name' => $campaign->display_title,
+                'description' => $campaign->description,
+                'image' => $campaign->image_path ? (str_starts_with($campaign->image_path, 'http') ? $campaign->image_path : '/storage/' . $campaign->image_path) : null,
+                'type' => $campaign->type->value,
+                'value' => $campaign->value,
+                'is_live' => $this->campaignService->isCampaignActiveNow($campaign),
+                'subcategories' => [
+                    [
+                        'id' => 'cp-items-' . $campaign->id,
+                        'name' => 'Dahil Olan Ürünler',
+                        'items' => $campaignItems
+                    ]
+                ]
+            ];
+        }
+
+        return $groups;
     }
 
     private function formatProduct($product, $pivot, $storeId)
